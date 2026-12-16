@@ -24,7 +24,7 @@ public final class ModBlocks {
             () -> new BlockEntityType<>(CrossStitchBlockEntity::new, SQUARE_FRAMED_CROSS_STITCH.get(), ROUND_FRAMED_CROSS_STITCH.get()));
 
     private static BlockBehaviour.Properties framedProperties() {
-        return BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).noCollision().noOcclusion().strength(0.3F).sound(SoundType.WOOD).pushReaction(PushReaction.DESTROY);
+        return BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).noCollision().noOcclusion().strength(0.3F).sound(SoundType.WOOD).pushReaction(PushReaction.POPPED);
     }
 
     private ModBlocks() {}

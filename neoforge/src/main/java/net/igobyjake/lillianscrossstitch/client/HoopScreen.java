@@ -50,6 +50,7 @@ public class HoopScreen extends Screen {
     private static final Identifier RING_TEXTURE = Identifier.fromNamespaceAndPath(LilliansCrossStitch.MOD_ID, "dynamic/hoop_ring");
 
     private static final int SIZE = PatternDraft.SIZE;
+    private static final int KEY_Z = InputConstants.getKey("key.keyboard.z").getValue();
     private static final int TOP = 30;
     private static final int MARGIN = 6;
     /** Thickness of the hoop drawn around the cloth. */
@@ -514,7 +515,7 @@ public class HoopScreen extends Screen {
             pickMatch(0);
             return true;
         }
-        if (!typing && event.hasControlDown() && event.key() == InputConstants.KEY_Z) {
+        if (!typing && event.hasControlDown() && event.key() == KEY_Z) {
             undo();
             return true;
         }

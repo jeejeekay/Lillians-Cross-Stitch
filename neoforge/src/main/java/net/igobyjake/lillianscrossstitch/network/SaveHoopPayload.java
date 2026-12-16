@@ -49,6 +49,6 @@ public record SaveHoopPayload(boolean mainHand, StitchPattern pattern, boolean t
         hoop.remove(ModComponents.PATTERN.get());
         // A cloth nobody stitched on is still just paper.
         ItemStack result = payload.pattern().isBlank() ? new ItemStack(Items.PAPER) : CrossStitchItem.create(payload.pattern());
-        if (!player.addItem(result)) player.drop(result, false, Prediction.PREDICTED);
+        if (!player.addItem(result)) player.drop(result, false, Prediction.SERVER_ONLY);
     }
 }
