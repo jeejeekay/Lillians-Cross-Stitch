@@ -30,7 +30,7 @@ public final class PatternTextures {
      * @param width,height  size in blocks, frame included
      * @param woodU,woodV   where in the texture a plain wood pixel is (for the edges and the back)
      */
-    public record Piece(Identifier[] frames, float width, float height, float woodU, float woodV, long bytes) {
+    public record Piece(Identifier[] frames, float width, float height, float woodU, float woodV, float frameU, float frameV, long bytes) {
         public Identifier texture(long millis) {
             return frames.length == 1 ? frames[0] : frames[StitchRaster.twinkleFrame(millis) % frames.length];
         }
@@ -62,7 +62,8 @@ public final class PatternTextures {
         }
         float blocksPerPixel = display.scaleFactor() / PIXELS_PER_BLOCK;
         piece = new Piece(frames, image.width() * blocksPerPixel, image.height() * blocksPerPixel,
-                (image.woodX() + 0.5F) / image.width(), (image.woodY() + 0.5F) / image.height(), 4L * image.width() * image.height() * count);
+                (image.woodX() + 0.5F) / image.width(), (image.woodY() + 0.5F) / image.height(),
+                (float) StitchRaster.FRAME / image.width(), (float) StitchRaster.FRAME / image.height(), 4L * image.width() * image.height() * count);
         CACHE.put(key, piece);
         totalBytes += piece.bytes();
 
