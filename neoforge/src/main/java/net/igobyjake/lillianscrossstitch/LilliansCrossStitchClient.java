@@ -15,6 +15,7 @@ public class LilliansCrossStitchClient {
     public LilliansCrossStitchClient(IEventBus modBus) {
         HoopItem.openScreen = HoopScreen::open;
         modBus.addListener(LilliansCrossStitchClient::registerRenderers);
+        if (System.getProperty("lcs.selftest") != null) net.igobyjake.lillianscrossstitch.client.SelfTest.register();
     }
 
     private static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {

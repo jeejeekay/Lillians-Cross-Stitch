@@ -1,0 +1,42 @@
+name: client-check
+on:
+  push:
+    branches: ['ci/client-check']
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: neoforge
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: "25" }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: compile
+        run: |
+          chmod +x gradlew
+          ./gradlew compileJava --console=plain 2>&1 | grep -E "error|warning: \[|symbol|location|BUILD|\^|^\s+[a-zA-Z]" | head -150; exit ${PIPESTATUS[0]}
+      - name: run client
+        run: |
+          mkdir -p run
+          printf 'onboardAccessibility:false\nnarrator:0\ntutorialStep:none\nmaxFps:30\nrenderDistance:4\nsimulationDistance:5\nsoundCategory_master:0.0\n' > run/options.txt
+          export LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe
+          timeout 900 xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClientCheck --console=plain > client.log 2>&1 || echo "exit code $?"
+          echo "==== selftest lines"; grep -E "LCS-SELFTEST|lillianscrossstitch" client.log | cut -c1-600 | head -150
+          echo "==== errors"; grep -nE "ERROR|Exception|Caused by|\tat net\.igobyjake|FATAL|Missing|missing" client.log | grep -vE "Narrator|narrator|realms|authlib|yggdrasil|ALSA|OpenAL|sound|Sound|audio" | cut -c1-400 | head -120
+          echo "==== tail"; tail -40 client.log | cut -c1-400
+      - name: screenshots
+        if: always()
+        run: |
+          pip install pillow -q 2>&1 | tail -1
+          ls -la run/screenshots 2>&1 | head -30
+          python3 - <<'PY'
+          import glob, base64, io
+          from PIL import Image
+          for f in sorted(glob.glob('run/screenshots/*.png')):
+              im = Image.open(f).convert('RGB')
+              b = io.BytesIO(); im.save(b, 'JPEG', quality=88)
+              print('@@SHOT ' + f.split('/')[-1] + ' ' + base64.b64encode(b.getvalue()).decode())
+          PY

@@ -25,6 +25,11 @@ neoForge {
         client {
             client()
         }
+        clientCheck {
+            client()
+            systemProperty 'lcs.selftest', 'true'
+            programArguments.addAll '--width', '1280', '--height', '720'
+        }
         server {
             server()
             programArgument '--nogui'
