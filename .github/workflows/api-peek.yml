@@ -19,9 +19,9 @@ jobs:
       - name: javap
         working-directory: neoforge
         run: |
-          jar=$(find build/moddev -name 'neoforge-*.jar' ! -name '*sources*' | head -1)
+          jar=$(ls build/moddev/artifacts/minecraft-patched-*.jar | grep -v sources | head -1)
           cp=$jar
-          for l in $(find ~/.gradle/caches/modules-2 -name '*.jar' | grep -E 'lwjgl|blaze3d|datafixerupper|brigadier|joml|renderpearl' ); do cp="$cp:$l"; done
+          for l in $(find ~/.gradle/caches/modules-2 -name '*.jar' | grep -E 'lwjgl|com.mojang|joml|renderpearl|neoforge-26' ); do cp="$cp:$l"; done
           while read -r c; do
             [ -z "$c" ] && continue
             case "$c" in

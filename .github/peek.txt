@@ -103,7 +103,8 @@ net.minecraft.client.renderer.state.level.CameraRenderState
 net.minecraft.client.renderer.LightCoordsUtil
 net.minecraft.client.gui.navigation.ScreenRectangle
 net.minecraft.sounds.SoundEvents
-!ls ~/.gradle/caches/modules-2/files-2.1 | head -150
+!ls ~/.gradle/caches/modules-2/files-2.1 | tr "\n" " "; ls ~/.gradle/caches/modules-2/files-2.1/com.mojang ~/.gradle/caches/modules-2/files-2.1/org.lwjgl 2>&1 | tr "\n" " "
 !unzip -l "$jar" | grep -E 'CameraRenderState|LightTexture|LightCoords|RenderTypes?\.class|/RenderType\.class|TinyFile|recipe/.*(clon|transmute)' | head -40
 !unzip -p "$jar" data/minecraft/recipe/map_cloning.json data/minecraft/recipe/book_cloning.json data/minecraft/recipe/dye_blue_bed.json data/minecraft/recipe/item_frame.json data/minecraft/recipe/black_shulker_box.json data/minecraft/loot_table/blocks/white_banner.json data/minecraft/recipe/paper.json 2>&1 | head -150
 !unzip -l "$jar" | grep -E 'data/minecraft/recipe/' | head -5; unzip -l "$jar" | grep -cE 'data/minecraft/'
+com.mojang.renderpearl.api.textures.FilterMode
