@@ -1,0 +1,58 @@
+# Builds the mod on every push. Results: GitHub repo -> "Actions" tab; the jar is attached to each run.
+# Each Minecraft branch has its own copy of this file.
+name: build
+
+on:
+  push:
+    branches: ['mc/**']
+  pull_request:
+  workflow_dispatch:   # adds a "Run workflow" button in the Actions tab
+
+jobs:
+  build:
+    name: ${{ matrix.loader }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - loader: neoforge
+            java: "25"
+    defaults:
+      run:
+        working-directory: ${{ matrix.loader }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+
+      - uses: gradle/actions/setup-gradle@v4   # caches Minecraft + dependencies between runs
+
+      - name: Build (compile + jar)
+        run: |
+          chmod +x gradlew
+          bash ../.github/scripts/gradle-run.sh "${{ matrix.loader }} build" build
+
+      - name: Start a server once
+        # Not a test suite: it only checks that the game starts with the mod in it and that the
+        # mod's recipes, loot tables and other data files load without errors.
+        run: |
+          bash ../.github/scripts/gradle-run.sh "${{ matrix.loader }} server start" runGameTestServer
+          log=$(find . -name latest.log -not -path './build/tmp/*' | head -1)
+          problems=$(grep -E "ERROR|Couldn't parse|Parsing error|Failed to load|Exception" "$log" | grep -i "lillianscrossstitch" | head -20 || true)
+          if [ -n "$problems" ]; then
+            msg=$(printf '%s' "$problems" | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            echo "::error title=${{ matrix.loader }} data problems::${msg}"
+            exit 1
+          fi
+
+      - name: Upload jars
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lillianscrossstitch-${{ matrix.loader }}
+          path: ${{ matrix.loader }}/build/libs/*.jar
+          if-no-files-found: ignore

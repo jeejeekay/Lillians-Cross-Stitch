@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "modifier": {
+            "type": "minecraft:copy_components",
+            "include": [
+              "minecraft:custom_name",
+              "minecraft:item_name",
+              "lillianscrossstitch:pattern"
+            ],
+            "source": "block_entity"
+          },
+          "name": "lillianscrossstitch:round_framed_cross_stitch"
+        }
+      ],
+      "rolls": 1
+    }
+  ],
+  "random_sequence": "lillianscrossstitch:blocks/round_framed_cross_stitch"
+}

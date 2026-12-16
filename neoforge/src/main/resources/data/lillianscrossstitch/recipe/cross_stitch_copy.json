@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_transmute",
+  "add_material_count_to_result": true,
+  "category": "misc",
+  "group": "cross_stitch_copy",
+  "input": "lillianscrossstitch:cross_stitch",
+  "material": "minecraft:paper",
+  "material_count": {
+    "max": 8,
+    "min": 1
+  },
+  "result": {}
+}

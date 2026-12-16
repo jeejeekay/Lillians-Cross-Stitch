@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "lillianscrossstitch:item/square_framed_cross_stitch"
+  }
+}

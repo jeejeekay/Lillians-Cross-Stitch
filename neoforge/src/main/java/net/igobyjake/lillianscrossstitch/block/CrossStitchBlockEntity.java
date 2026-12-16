@@ -1,0 +1,67 @@
+package net.igobyjake.lillianscrossstitch.block;
+
+import net.igobyjake.lillianscrossstitch.ModComponents;
+import net.igobyjake.lillianscrossstitch.pattern.StitchPattern;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentGetter;
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+
+/** Remembers which pattern a hung cross stitch shows. The pattern comes from, and goes back to, the item. */
+public class CrossStitchBlockEntity extends BlockEntity {
+    private StitchPattern pattern = StitchPattern.EMPTY;
+
+    public CrossStitchBlockEntity(BlockPos pos, BlockState state) {
+        super(ModBlocks.CROSS_STITCH_ENTITY.get(), pos, state);
+    }
+
+    public StitchPattern getPattern() {
+        return pattern;
+    }
+
+    @Override
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        output.store("pattern", StitchPattern.CODEC, pattern);
+    }
+
+    @Override
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        pattern = input.read("pattern", StitchPattern.CODEC).orElse(StitchPattern.EMPTY);
+    }
+
+    @Override
+    protected void applyImplicitComponents(DataComponentGetter components) {
+        super.applyImplicitComponents(components);
+        pattern = components.getOrDefault(ModComponents.PATTERN.get(), StitchPattern.EMPTY);
+    }
+
+    @Override
+    protected void collectImplicitComponents(DataComponentMap.Builder components) {
+        super.collectImplicitComponents(components);
+        components.set(ModComponents.PATTERN.get(), pattern);
+    }
+
+    @Override
+    public void removeComponentsFromTag(ValueOutput output) {
+        output.discard("pattern");
+    }
+
+    // The client needs the pattern to draw the picture, so it is sent with the chunk and on every change.
+    @Override
+    public ClientboundBlockEntityDataPacket getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        return this.saveWithoutMetadata(registries);
+    }
+}
