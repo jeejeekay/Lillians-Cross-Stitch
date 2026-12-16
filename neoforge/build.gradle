@@ -50,6 +50,27 @@ neoForge {
     }
 }
 
+repositories {
+    mavenCentral()
+}
+
+// Apache PDFBox (Apache License 2.0) draws PDF pattern pages for the pattern viewer. It is packed
+// inside the mod jar ("jar in jar"), so players install nothing extra. Each jar is listed by hand
+// because the packing does not follow a library's own dependencies.
+def bundledLibraries = [
+        "org.apache.pdfbox:pdfbox:${pdfbox_version}",
+        "org.apache.pdfbox:pdfbox-io:${pdfbox_version}",
+        "org.apache.pdfbox:fontbox:${pdfbox_version}",
+        "commons-logging:commons-logging:${commons_logging_version}"
+]
+
+dependencies {
+    bundledLibraries.each { library ->
+        implementation(library) { transitive = false }
+        jarJar(library) { transitive = false }
+    }
+}
+
 tasks.withType(ProcessResources).configureEach {
     var replaceProperties = [
             minecraft_version      : minecraft_version,
