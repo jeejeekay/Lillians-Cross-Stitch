@@ -62,7 +62,7 @@
   "gui.lillianscrossstitch.hoop.change_length.note": "Variegated thread: each stitch takes the next shade along the thread.",
   "gui.lillianscrossstitch.hoop.status.too_big": "This piece is too complicated to save. Use fewer colors.",
   "gui.lillianscrossstitch.piece.title": "Framing",
-  "gui.lillianscrossstitch.piece.size": "%s stitches to a block",
+  "gui.lillianscrossstitch.piece.size": "%s per block",
   "gui.lillianscrossstitch.piece.smaller.tooltip": "Smaller stitches: a smaller piece, down to 256 stitches to a block. 128 is the normal size.",
   "gui.lillianscrossstitch.piece.bigger.tooltip": "Bigger stitches: a bigger piece, up to 32 stitches to a block. 128 is the normal size.",
   "gui.lillianscrossstitch.piece.margin": "Bare cloth around: %s",
