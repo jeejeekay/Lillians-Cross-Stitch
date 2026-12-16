@@ -142,6 +142,37 @@ public final class SelfTest {
         s.keyPressed(new KeyEvent(InputConstants.getKey(name).getValue(), 0, 0));
     }
 
+    /** The same key with Shift held (whichever modifier bit means Shift on this version). */
+    private static void shiftKey(Screen s, String name) {
+        int code = InputConstants.getKey(name).getValue();
+        for (int bit = 1; bit != 0; bit <<= 1) {
+            KeyEvent event = new KeyEvent(code, 0, bit);
+            if (event.hasShiftDown()) {
+                s.keyPressed(event);
+                return;
+            }
+        }
+        log("no Shift modifier found");
+    }
+
+    private static net.igobyjake.lillianscrossstitch.pattern.PatternDraft draftOf(HoopScreen h) throws Exception {
+        var field = HoopScreen.class.getDeclaredField("draft");
+        field.setAccessible(true);
+        return (net.igobyjake.lillianscrossstitch.pattern.PatternDraft) field.get(h);
+    }
+
+    private static String statusOf(HoopScreen h) throws Exception {
+        var field = HoopScreen.class.getDeclaredField("status");
+        field.setAccessible(true);
+        return (String) field.get(h);
+    }
+
+    private static int ctrlBit() {
+        int code = InputConstants.getKey("key.keyboard.z").getValue();
+        for (int bit = 1; bit != 0; bit <<= 1) if (new KeyEvent(code, 0, bit).hasControlDown()) return bit;
+        return 0;
+    }
+
     private static void step(Minecraft mc) throws Exception {
         Screen s = mc.gui.screen();
         HoopScreen h = s instanceof HoopScreen hs ? hs : null;
@@ -207,14 +238,32 @@ public final class SelfTest {
             }
             case 5 -> {
                 shot("3_variegated_selected_twinkle");
-                // scrolling: arrows, keys
+                log("view before scrolling " + h.viewX + "," + h.viewY);
                 press(s, ">");
-                press(s, ">");
+                log("view after one > " + h.viewX + "," + h.viewY + " sliding " + h.sliding() + " slide " + h.viewSlideX);
+                wait = 1;
+                stage = 50;
+            }
+            case 50 -> {
+                shot("3b_sliding_right");
+                log("slide one tick later " + h.viewSlideX + " sliding " + h.sliding());
                 press(s, "v");
                 key(s, "key.keyboard.right");
-                log("view after scrolling " + h.viewX + "," + h.viewY);
-                for (int i = 0; i < 40; i++) key(s, "key.keyboard.right");
-                for (int i = 0; i < 40; i++) key(s, "key.keyboard.down");
+                log("view after v and the right key " + h.viewX + "," + h.viewY);
+                StringBuilder stops = new StringBuilder();
+                for (int i = 0; i < 8; i++) {
+                    key(s, "key.keyboard.right");
+                    stops.append(h.viewX).append(' ');
+                }
+                log("stops going right " + stops);
+                stops.setLength(0);
+                for (int i = 0; i < 8; i++) {
+                    key(s, "key.keyboard.left");
+                    stops.append(h.viewX).append(' ');
+                }
+                log("stops going left " + stops);
+                for (int i = 0; i < 8; i++) key(s, "key.keyboard.right");
+                for (int i = 0; i < 8; i++) key(s, "key.keyboard.down");
                 log("view at the far corner " + h.viewX + "," + h.viewY);
                 log("thread 4010 before the corner stitches: " + HoopScreen.VARIEGATED_USED.get("4010"));
                 mouse(s, gx(h, 60), gy(h, 60), gx(h, 63), gy(h, 63), L);
@@ -247,13 +296,41 @@ public final class SelfTest {
                 log("thread 4010 after undoing the unpick: " + HoopScreen.VARIEGATED_USED.get("4010"));
                 press(s, "Undo");
                 log("thread 4010 after undoing the 4 stitches: " + HoopScreen.VARIEGATED_USED.get("4010"));
-                for (int i = 0; i < 32; i++) key(s, "key.keyboard.left");
-                for (int i = 0; i < 32; i++) key(s, "key.keyboard.up");
-                wait = 6;
+                for (int i = 0; i < 3; i++) key(s, "key.keyboard.left");
+                for (int i = 0; i < 3; i++) key(s, "key.keyboard.up");
+                wait = 10;
                 stage = 9;
             }
             case 9 -> {
                 shot("7_after_undo");
+                log("view " + h.viewX + "," + h.viewY + " bounds before moving stitches " + java.util.Arrays.toString(draftOf(h).bounds()));
+                shiftKey(s, "key.keyboard.right");
+                log("after Shift+right: view " + h.viewX + "," + h.viewY + " bounds " + java.util.Arrays.toString(draftOf(h).bounds()) + " stitch slide " + h.stitchSlideX);
+                wait = 1;
+                stage = 90;
+            }
+            case 90 -> {
+                shot("7b_stitches_sliding");
+                wait = 10;
+                stage = 91;
+            }
+            case 91 -> {
+                shot("7c_stitches_moved");
+                int moves = 0;
+                for (int i = 0; i < 20; i++) {
+                    int[] before = draftOf(h).bounds();
+                    shiftKey(s, "key.keyboard.down");
+                    if (java.util.Arrays.equals(before, draftOf(h).bounds())) break;
+                    moves++;
+                }
+                log("Shift+down moved " + moves + " times, then refused; bounds " + java.util.Arrays.toString(draftOf(h).bounds()) + " status '" + statusOf(h) + "'");
+                wait = 10;
+                stage = 92;
+            }
+            case 92 -> {
+                shot("7d_refused");
+                s.keyPressed(new KeyEvent(InputConstants.getKey("key.keyboard.z").getValue(), 0, ctrlBit()));
+                log("after one Ctrl+Z bounds " + java.util.Arrays.toString(draftOf(h).bounds()));
                 mc.gui.setScreen(new HoopScreen(InteractionHand.MAIN_HAND, true, StitchPattern.fromDraft(demo(false))));
                 wait = 10;
                 stage = 10;
