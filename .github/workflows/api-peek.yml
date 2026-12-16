@@ -1,0 +1,35 @@
+# Temporary helper: prints the public signatures of the Minecraft classes listed in .github/peek.txt.
+name: api-peek
+on:
+  push:
+    paths: ['.github/peek.txt', '.github/workflows/api-peek.yml']
+jobs:
+  peek:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: "25" }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: compile
+        working-directory: neoforge
+        run: |
+          chmod +x gradlew
+          ./gradlew compileJava --console=plain | tail -20
+          find . ~/.gradle -name '*.jar' -path '*moddev*' 2>/dev/null | head -20
+          find . -name '*.jar' -path '*build*' | head -20
+      - name: javap
+        working-directory: neoforge
+        run: |
+          jar=$(find build/moddev -name 'neoforge-*.jar' ! -name '*sources*' | head -1)
+          echo "jar=$jar"
+          cp=$jar
+          for l in $(find ~/.gradle/caches/modules-2 -name '*.jar' | grep -E 'lwjgl|blaze3d|datafixerupper|brigadier|joml' ); do cp="$cp:$l"; done
+          n=0
+          while read -r c; do
+            [ -z "$c" ] && continue
+            out=$(javap -cp "$cp" -protected "$c" 2>&1 | head -c 60000)
+            echo "===== $c"; echo "$out"
+            msg=$(printf '%s' "$out" | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            echo "::notice title=$c::$msg"
+          done < ../.github/peek.txt
