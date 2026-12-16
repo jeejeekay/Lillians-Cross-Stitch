@@ -188,6 +188,37 @@ public final class SelfTest {
             }
             case 6 -> {
                 shot("3_reference");
+                Path pdf = ModFolders.reference().resolve("selftest.pdf");
+                try (org.apache.pdfbox.pdmodel.PDDocument doc = new org.apache.pdfbox.pdmodel.PDDocument()) {
+                    for (int n = 0; n < 2; n++) {
+                        org.apache.pdfbox.pdmodel.PDPage page = new org.apache.pdfbox.pdmodel.PDPage(org.apache.pdfbox.pdmodel.common.PDRectangle.A4);
+                        doc.addPage(page);
+                        try (org.apache.pdfbox.pdmodel.PDPageContentStream cs = new org.apache.pdfbox.pdmodel.PDPageContentStream(doc, page)) {
+                            for (int i = 0; i < 25; i++) for (int j = 0; j < 35; j++) {
+                                cs.setNonStrokingColor((i * 10) / 255F, (j * 7) / 255F, n == 0 ? 0.3F : 0.9F);
+                                if ((i * j + n) % 4 != 0) cs.addRect(50 + i * 20, 80 + j * 20, 17, 17);
+                                cs.fill();
+                            }
+                            cs.beginText();
+                            cs.setNonStrokingColor(0F, 0F, 0F);
+                            cs.setFont(new org.apache.pdfbox.pdmodel.font.PDType1Font(org.apache.pdfbox.pdmodel.font.Standard14Fonts.FontName.HELVETICA_BOLD), 28);
+                            cs.newLineAtOffset(60, 800);
+                            cs.showText("PDF test chart page " + (n + 1));
+                            cs.endText();
+                        }
+                    }
+                    doc.save(pdf.toFile());
+                }
+                s.onFilesDrop(List.of(pdf));
+                wait = 160;
+                stage = 30;
+            }
+            case 30 -> {
+                shot("3b_pdf");
+                wait = 2;
+                stage = 31;
+            }
+            case 31 -> {
                 int px = panelX(s), by = buttonsY(s);
                 s.mouseScrolled(px + 60, by + 60, 0, 3);
                 // line mode: mode button, then a line

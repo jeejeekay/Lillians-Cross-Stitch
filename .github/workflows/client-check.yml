@@ -22,8 +22,23 @@ jobs:
         run: |
           mkdir -p run
           printf 'onboardAccessibility:false\nnarrator:0\ntutorialStep:none\nmaxFps:30\nrenderDistance:4\nsimulationDistance:5\nsoundCategory_master:0.0\n' > run/options.txt
-          export LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe
-          timeout 900 xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClientCheck --console=plain > client.log 2>&1 || echo "exit code $?"
+          sudo apt-get update -qq >/dev/null 2>&1 || true
+          sudo apt-get install -y -qq libegl1 libegl-mesa0 libgles2 mesa-vulkan-drivers libgl1-mesa-dri vulkan-tools mesa-utils >/dev/null 2>&1 || echo "apt failed"
+          export LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe SDL_VIDEO_FORCE_EGL=${FORCE_EGL:-1} SDL_VIDEODRIVER=x11
+          Xvfb :99 -screen 0 1280x720x24 +extension GLX +render -noreset >/dev/null 2>&1 &
+          sleep 2
+          export DISPLAY=:99
+          (glxinfo -B 2>&1 | head -8) || true
+          (vulkaninfo --summary 2>&1 | grep -E "deviceName|apiVersion|ERROR" | head -4) || true
+          ./gradlew runClientCheck --console=plain > client.log 2>&1 &
+          pid=$!
+          for i in $(seq 1 100); do
+            sleep 6
+            if ! kill -0 $pid 2>/dev/null; then break; fi
+            if grep -qE "LCS-SELFTEST\] (DONE|TIMEOUT|FAILED)|Failed to create backend Vulkan" client.log; then sleep 8; break; fi
+          done
+          pkill -f "net.neoforged.devlaunch" || true
+          kill $pid 2>/dev/null || true
           echo "==== selftest lines"; grep -E "LCS-SELFTEST|lillianscrossstitch" client.log | cut -c1-600 | head -150
           echo "==== errors"; grep -nE "ERROR|Exception|Caused by|\tat net\.igobyjake|FATAL|Missing|missing" client.log | grep -vE "Narrator|narrator|realms|authlib|yggdrasil|ALSA|OpenAL|sound|Sound|audio" | cut -c1-400 | head -120
           echo "==== tail"; tail -40 client.log | cut -c1-400
