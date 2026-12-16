@@ -102,12 +102,18 @@ public final class SelfTest {
         return d;
     }
 
-    private static void click(Screen s, double x, double y, int button) {
+    private static int real(int button) {
+        return button == 0 ? InputConstants.MOUSE_BUTTON_LEFT : button == 1 ? InputConstants.MOUSE_BUTTON_RIGHT : InputConstants.MOUSE_BUTTON_MIDDLE;
+    }
+
+    private static void click(Screen s, double x, double y, int b) {
+        int button = real(b);
         s.mouseClicked(new MouseButtonEvent(x, y, new MouseButtonInfo(button, 0)), false);
         s.mouseReleased(new MouseButtonEvent(x, y, new MouseButtonInfo(button, 0)));
     }
 
-    private static void drag(Screen s, double x1, double y1, double x2, double y2, int button) {
+    private static void drag(Screen s, double x1, double y1, double x2, double y2, int b) {
+        int button = real(b);
         s.mouseClicked(new MouseButtonEvent(x1, y1, new MouseButtonInfo(button, 0)), false);
         s.mouseDragged(new MouseButtonEvent(x2, y2, new MouseButtonInfo(button, 0)), x2 - x1, y2 - y1);
         s.mouseReleased(new MouseButtonEvent(x2, y2, new MouseButtonInfo(button, 0)));
@@ -115,21 +121,21 @@ public final class SelfTest {
 
     // same sums as HoopScreen.init()
     private static int cell(Screen s) {
-        return Math.max(1, Math.min(s.height - 6 - 30 - 16, s.width / 2 - 16 - 6) / 64);
+        return Math.max(1, Math.min(s.height - 6 - 26 - 12, s.width / 2 - 12 - 6) / 64);
     }
 
     private static int clothY(Screen s) {
-        return 30 + 8 + Math.max(0, (s.height - 6 - 30 - 16 - cell(s) * 64) / 2);
+        return 26 + 6 + Math.max(0, (s.height - 6 - 26 - 12 - cell(s) * 64) / 2);
     }
 
     private static int panelX(Screen s) {
-        return 14 + cell(s) * 64 + 16;
+        return 12 + cell(s) * 64 + 14;
     }
 
     private static int buttonsY(Screen s) {
         int panelW = Math.max(60, s.width - panelX(s) - 6);
         int cols = Math.max(1, Math.min(16, panelW / 12));
-        return 30 + 22 + 5 * 12 + 12 + ((16 + cols - 1) / cols) * 12 + 4;
+        return 26 + 22 + 5 * 12 + 12 + ((16 + cols - 1) / cols) * 12 + 4;
     }
 
     private static void step(Minecraft mc) throws Exception {
@@ -137,6 +143,7 @@ public final class SelfTest {
         switch (stage) {
             case 0 -> {
                 if (mc.gui.overlay() != null || s == null) return;
+                log("mouse buttons L/R/M = " + InputConstants.MOUSE_BUTTON_LEFT + "/" + InputConstants.MOUSE_BUTTON_RIGHT + "/" + InputConstants.MOUSE_BUTTON_MIDDLE);
                 log("ready, screen " + s.getClass().getSimpleName() + " window " + mc.getWindow().getWidth() + "x" + mc.getWindow().getHeight() + " gui " + s.width + "x" + s.height);
                 wait = 40;
                 stage = 1;
@@ -148,7 +155,7 @@ public final class SelfTest {
             }
             case 2 -> {
                 // type a colour, take the first match, stitch a row; screenshot mid-animation
-                click(s, panelX(s) + 5, 35, 0);
+                click(s, panelX(s) + 5, 31, 0);
                 for (char c : "blue".toCharArray()) s.charTyped(new CharacterEvent(c));
                 wait = 3;
                 stage = 3;
@@ -161,8 +168,8 @@ public final class SelfTest {
             case 4 -> {
                 s.keyPressed(new KeyEvent(InputConstants.getKey("key.keyboard.enter").getValue(), 0, 0));
                 int c = cell(s), cy = clothY(s);
-                drag(s, 14 + 10 * c + 1, cy + 10 * c + 1, 14 + 30 * c + 1, cy + 14 * c + 1, 0);
-                drag(s, 14 + 27 * c + 1, cy + 27 * c + 1, 14 + 29 * c + 1, cy + 27 * c + 1, 1);
+                drag(s, 12 + 10 * c + 1, cy + 10 * c + 1, 12 + 30 * c + 1, cy + 14 * c + 1, 0);
+                drag(s, 12 + 27 * c + 1, cy + 27 * c + 1, 12 + 29 * c + 1, cy + 27 * c + 1, 1);
                 wait = 2;
                 stage = 5;
             }
@@ -228,7 +235,7 @@ public final class SelfTest {
             }
             case 7 -> {
                 int c = cell(s), cy = clothY(s);
-                drag(s, 14 + 5 * c, cy + 50 * c, 14 + 58 * c, cy + 56 * c, 0);
+                drag(s, 12 + 5 * c, cy + 50 * c, 12 + 58 * c, cy + 56 * c, 0);
                 // bigger viewer
                 click(s, panelX(s) + 52 + 2 + 58 + 2 + 18 + 18 + 26 + 8, buttonsY(s) + 10, 0);
                 wait = 10;
@@ -240,7 +247,7 @@ public final class SelfTest {
                     if (child instanceof net.minecraft.client.gui.components.AbstractWidget w) log("widget " + w.getMessage().getString() + " at " + w.getX() + "," + w.getY() + " " + w.getWidth() + "x" + w.getHeight() + " active=" + w.active);
                 }
                 // save file via Save button
-                click(s, 114 + 20, 15, 0);
+                click(s, 114 + 20, 13, 0);
                 wait = 5;
                 stage = 9;
             }
@@ -248,7 +255,7 @@ public final class SelfTest {
                 shot("5_saved");
                 log("pattern files: " + java.nio.file.Files.list(ModFolders.patterns()).map(p -> p.getFileName().toString()).toList());
                 // file list
-                click(s, 156 + 20, 15, 0);
+                click(s, 156 + 20, 13, 0);
                 wait = 10;
                 stage = 10;
             }
@@ -315,15 +322,15 @@ public final class SelfTest {
                 log("after use screen " + (s == null ? "none" : s.getClass().getSimpleName()));
                 if (s instanceof HoopScreen) {
                     int c = cell(s), cy = clothY(s);
-                    drag(s, 14 + 20 * c + 1, cy + 20 * c + 1, 14 + 40 * c + 1, cy + 20 * c + 1, 0);
-                    drag(s, 14 + 20 * c + 1, cy + 22 * c + 1, 14 + 20 * c + 1, cy + 40 * c + 1, 0);
+                    drag(s, 12 + 20 * c + 1, cy + 20 * c + 1, 12 + 40 * c + 1, cy + 20 * c + 1, 0);
+                    drag(s, 12 + 20 * c + 1, cy + 22 * c + 1, 12 + 20 * c + 1, cy + 40 * c + 1, 0);
                 }
                 wait = 12;
                 stage = 17;
             }
             case 17 -> {
                 shot("9_inworld_hoop");
-                if (s instanceof HoopScreen) click(s, 282 + 30, 15, 0);
+                if (s instanceof HoopScreen) click(s, 282 + 30, 13, 0);
                 wait = 20;
                 stage = 18;
             }
