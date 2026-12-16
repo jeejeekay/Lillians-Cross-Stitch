@@ -24,7 +24,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * A framed cross stitch. It either hangs flat against the side of a block like a painting
- * ({@code standing=false}), or stands on top of a block on a little easel, leaning back and turned
+ * ({@code standing=false}), or stands on top of a block with a prop behind it, leaning back and turned
  * to any of 16 directions like a skull or a sign ({@code standing=true}).
  *
  * <p>The picture itself is drawn by the block entity renderer from the pattern the block entity
@@ -40,10 +40,10 @@ public class FramedCrossStitchBlock extends BaseEntityBlock {
 
     private static final VoxelShape STANDING_SHAPE = Block.box(3, 0, 3, 13, 14, 13);
     private static final VoxelShape[] HANGING_SHAPES = {
-            Block.box(0, 0, 0, 16, 16, 1),   // faces south, hangs on the block to the north
-            Block.box(15, 0, 0, 16, 16, 16), // faces west
-            Block.box(0, 0, 15, 16, 16, 16), // faces north
-            Block.box(0, 0, 0, 1, 16, 16)    // faces east
+            Block.box(0, 0, 0, 16, 16, 0.5),    // faces south, hangs on the block to the north (half a pixel thick)
+            Block.box(15.5, 0, 0, 16, 16, 16),  // faces west
+            Block.box(0, 0, 15.5, 16, 16, 16),  // faces north
+            Block.box(0, 0, 0, 0.5, 16, 16)     // faces east
     };
 
     private final boolean round;

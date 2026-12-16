@@ -26,11 +26,11 @@ Mod id `lillianscrossstitch`. This branch is the NeoForge 26.3 version; the proj
    the window) brings one back.
 6. **Take Off Hoop** gives you the finished **Cross Stitch**. Craft it with paper to make copies (like
    copying a map), or with a square or round frame to get a framed piece.
-7. Use a finished or framed piece **in the air** to choose its framing: the stitch size (128 to a block is
-   normal; bigger stitches make a bigger piece), how much bare cloth shows around the stitching, and where
+7. Use a finished or framed piece **in the air** to choose its framing: the stitch size (from 256 to 32 stitches
+   to a block; 128 is normal), how much bare cloth shows around the stitching, and where
    the frame sits (moved a square at a time).
-8. Put a framed piece on the **side of any block** and it hangs there like a painting, one pixel thick. Put it
-   on **top of a block** and it stands on a little easel, leaning back, turned to face you.
+8. Put a framed piece on the **side of any block** and it hangs there like a painting, half a pixel thick. Put it
+   on **top of a block** and it stands leaning back on a prop, like a photo frame, turned to face you.
 
 The work in progress stays on the hoop when you close the screen.
 
