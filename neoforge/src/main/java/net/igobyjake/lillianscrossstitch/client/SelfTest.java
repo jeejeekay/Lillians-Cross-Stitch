@@ -216,7 +216,11 @@ public final class SelfTest {
                 for (int i = 0; i < 40; i++) key(s, "key.keyboard.right");
                 for (int i = 0; i < 40; i++) key(s, "key.keyboard.down");
                 log("view at the far corner " + h.viewX + "," + h.viewY);
+                log("thread 4010 before the corner stitches: " + HoopScreen.VARIEGATED_USED.get("4010"));
                 mouse(s, gx(h, 60), gy(h, 60), gx(h, 63), gy(h, 63), L);
+                log("thread 4010 after 4 stitches: " + HoopScreen.VARIEGATED_USED.get("4010"));
+                mouse(s, gx(h, 61), gy(h, 61), gx(h, 61), gy(h, 61), R);
+                log("thread 4010 after unpicking one: " + HoopScreen.VARIEGATED_USED.get("4010"));
                 wait = 12;
                 stage = 6;
             }
@@ -236,7 +240,13 @@ public final class SelfTest {
             case 8 -> {
                 log("after yes: " + s.getClass().getSimpleName());
                 shot("6_after_reset");
+                log("thread 4010 after Reset: " + HoopScreen.VARIEGATED_USED.get("4010"));
                 press(s, "Undo");
+                log("thread 4010 after undoing the Reset: " + HoopScreen.VARIEGATED_USED.get("4010"));
+                press(s, "Undo");
+                log("thread 4010 after undoing the unpick: " + HoopScreen.VARIEGATED_USED.get("4010"));
+                press(s, "Undo");
+                log("thread 4010 after undoing the 4 stitches: " + HoopScreen.VARIEGATED_USED.get("4010"));
                 for (int i = 0; i < 32; i++) key(s, "key.keyboard.left");
                 for (int i = 0; i < 32; i++) key(s, "key.keyboard.up");
                 wait = 6;
