@@ -3,6 +3,7 @@ package net.igobyjake.lillianscrossstitch;
 import net.igobyjake.lillianscrossstitch.block.ModBlocks;
 import net.igobyjake.lillianscrossstitch.item.ModItems;
 import net.igobyjake.lillianscrossstitch.network.SaveHoopPayload;
+import net.igobyjake.lillianscrossstitch.network.SetDisplayPayload;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -21,6 +22,8 @@ public class LilliansCrossStitch {
     }
 
     private static void registerPayloads(RegisterPayloadHandlersEvent event) {
-        event.registrar("1").playToServer(SaveHoopPayload.TYPE, SaveHoopPayload.STREAM_CODEC, SaveHoopPayload::handle);
+        event.registrar("2")
+                .playToServer(SaveHoopPayload.TYPE, SaveHoopPayload.STREAM_CODEC, SaveHoopPayload::handle)
+                .playToServer(SetDisplayPayload.TYPE, SetDisplayPayload.STREAM_CODEC, SetDisplayPayload::handle);
     }
 }

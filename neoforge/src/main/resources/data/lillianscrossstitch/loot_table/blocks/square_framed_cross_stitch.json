@@ -13,7 +13,8 @@
             "include": [
               "minecraft:custom_name",
               "minecraft:item_name",
-              "lillianscrossstitch:pattern"
+              "lillianscrossstitch:pattern",
+              "lillianscrossstitch:display"
             ],
             "source": "block_entity"
           },

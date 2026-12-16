@@ -1,6 +1,7 @@
 package net.igobyjake.lillianscrossstitch.block;
 
 import net.igobyjake.lillianscrossstitch.ModComponents;
+import net.igobyjake.lillianscrossstitch.pattern.DisplaySettings;
 import net.igobyjake.lillianscrossstitch.pattern.StitchPattern;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -13,9 +14,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
-/** Remembers which pattern a hung cross stitch shows. The pattern comes from, and goes back to, the item. */
+/** Remembers which pattern a framed cross stitch shows and how it is framed. Both come from, and go back to, the item. */
 public class CrossStitchBlockEntity extends BlockEntity {
     private StitchPattern pattern = StitchPattern.EMPTY;
+    private DisplaySettings display = DisplaySettings.DEFAULT;
 
     public CrossStitchBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlocks.CROSS_STITCH_ENTITY.get(), pos, state);
@@ -25,33 +27,42 @@ public class CrossStitchBlockEntity extends BlockEntity {
         return pattern;
     }
 
+    public DisplaySettings getDisplay() {
+        return display;
+    }
+
     @Override
     protected void saveAdditional(ValueOutput output) {
         super.saveAdditional(output);
         output.store("pattern", StitchPattern.CODEC, pattern);
+        output.store("display", ModComponents.DISPLAY_CODEC, display);
     }
 
     @Override
     protected void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
         pattern = input.read("pattern", StitchPattern.CODEC).orElse(StitchPattern.EMPTY);
+        display = input.read("display", ModComponents.DISPLAY_CODEC).orElse(DisplaySettings.DEFAULT);
     }
 
     @Override
     protected void applyImplicitComponents(DataComponentGetter components) {
         super.applyImplicitComponents(components);
         pattern = components.getOrDefault(ModComponents.PATTERN.get(), StitchPattern.EMPTY);
+        display = components.getOrDefault(ModComponents.DISPLAY.get(), DisplaySettings.DEFAULT);
     }
 
     @Override
     protected void collectImplicitComponents(DataComponentMap.Builder components) {
         super.collectImplicitComponents(components);
         components.set(ModComponents.PATTERN.get(), pattern);
+        if (!display.equals(DisplaySettings.DEFAULT)) components.set(ModComponents.DISPLAY.get(), display);
     }
 
     @Override
     public void removeComponentsFromTag(ValueOutput output) {
         output.discard("pattern");
+        output.discard("display");
     }
 
     // The client needs the pattern to draw the picture, so it is sent with the chunk and on every change.
