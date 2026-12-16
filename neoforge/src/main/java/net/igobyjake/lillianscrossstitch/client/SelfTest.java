@@ -125,6 +125,23 @@ public final class SelfTest {
         return false;
     }
 
+    /** Clicks the n-th (from 0) visible widget with this label. */
+    private static void pressNth(Screen s, String label, int n) {
+        for (var child : s.children()) {
+            if (child instanceof AbstractWidget w && w.visible && w.getMessage().getString().equals(label) && n-- == 0) {
+                mouse(s, w.getX() + w.getWidth() / 2.0, w.getY() + w.getHeight() / 2.0, w.getX() + w.getWidth() / 2.0, w.getY() + w.getHeight() / 2.0, InputConstants.MOUSE_BUTTON_LEFT);
+                return;
+            }
+        }
+        log("NO WIDGET " + label + " #" + n);
+    }
+
+    private static DisplaySettings displayOf(PieceScreen p) throws Exception {
+        var field = PieceScreen.class.getDeclaredField("display");
+        field.setAccessible(true);
+        return (DisplaySettings) field.get(p);
+    }
+
     /** GUI position of the middle of a cell of the hoop's view. */
     private static double gx(HoopScreen h, int column) {
         return (h.originPxX + column * h.cellPx + h.cellPx / 2.0) / h.guiScale;
@@ -343,10 +360,30 @@ public final class SelfTest {
             }
             case 11 -> {
                 shot("9_framing");
-                press(s, "+");
-                press(s, "+");
-                press(s, ">");
-                press(s, "Stitch size: 128 to a block");
+                PieceScreen p = (PieceScreen) s;
+                StringBuilder sizes = new StringBuilder();
+                for (int i = 0; i < 3; i++) {
+                    pressNth(mc.gui.screen(), "-", 0);
+                    DisplaySettings d = displayOf((PieceScreen) mc.gui.screen());
+                    sizes.append(Math.round(d.stitchesPerBlock())).append(' ');
+                }
+                log("smaller sizes " + sizes);
+                wait = 6;
+                stage = 111;
+            }
+            case 111 -> {
+                shot("9b_framing_256");
+                StringBuilder sizes = new StringBuilder();
+                for (int i = 0; i < 8; i++) {
+                    pressNth(mc.gui.screen(), "+", 0);
+                    sizes.append(Math.round(displayOf((PieceScreen) mc.gui.screen()).stitchesPerBlock())).append(' ');
+                }
+                log("bigger sizes " + sizes);
+                for (int i = 0; i < 5; i++) pressNth(mc.gui.screen(), "-", 0);
+                pressNth(mc.gui.screen(), "+", 1);
+                pressNth(mc.gui.screen(), "+", 1);
+                press(mc.gui.screen(), ">");
+                log("framing now " + displayOf((PieceScreen) mc.gui.screen()));
                 wait = 6;
                 stage = 12;
             }
@@ -382,6 +419,10 @@ public final class SelfTest {
                     place(level, new BlockPos(BX - 2, BY + 1, BZ + 4), false, false, 8, demo(false), new DisplaySettings(2, 4, 0, 0));
                     place(level, new BlockPos(BX, BY + 2, BZ + 4), false, false, 8, demo(true), DisplaySettings.DEFAULT);
                     place(level, new BlockPos(BX + 3, BY + 2, BZ + 4), true, false, 8, demo(true), new DisplaySettings(2, 1, 0, 0));
+                    // the small sizes: 256 and 171 stitches to a block
+                    place(level, new BlockPos(BX + 1, BY + 1, BZ + 4), false, false, 8, demo(true), new DisplaySettings(5, 1, 0, 0));
+                    place(level, new BlockPos(BX + 2, BY + 1, BZ + 4), true, false, 8, demo(true), new DisplaySettings(6, 1, 0, 0));
+                    place(level, new BlockPos(BX + 5, BY, BZ + 1), false, true, 8, demo(false), new DisplaySettings(5, 1, 0, 0));
                     // standing on the floor
                     place(level, new BlockPos(BX - 3, BY, BZ + 1), false, true, 8, demo(false), new DisplaySettings(2, 2, 0, 0));
                     place(level, new BlockPos(BX - 1, BY, BZ + 1), true, true, 6, demo(false), new DisplaySettings(2, 2, 0, 0));
@@ -456,8 +497,8 @@ public final class SelfTest {
             case 21 -> {
                 log("after using the piece: " + (s == null ? "none" : s.getClass().getSimpleName()));
                 if (s instanceof PieceScreen) {
-                    press(s, "Stitch size: 128 to a block");
-                    press(s, "Done");
+                    pressNth(s, "-", 0);
+                    press(mc.gui.screen(), "Done");
                 } else {
                     ClientPacketDistributor.sendToServer(new SetDisplayPayload(true, new DisplaySettings(1, 1, 0, 0)));
                 }
