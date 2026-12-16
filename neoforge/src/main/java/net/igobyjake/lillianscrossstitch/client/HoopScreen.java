@@ -51,16 +51,21 @@ public class HoopScreen extends Screen {
 
     private static final int SIZE = PatternDraft.SIZE;
     private static final int KEY_Z = InputConstants.getKey("key.keyboard.z").getValue();
-    private static final int TOP = 30;
+    // mouse buttons are not numbered 0, 1, 2 any more, so always go through the game's own names
+    private static final int LEFT = InputConstants.MOUSE_BUTTON_LEFT;
+    private static final int RIGHT = InputConstants.MOUSE_BUTTON_RIGHT;
+    private static final int MIDDLE = InputConstants.MOUSE_BUTTON_MIDDLE;
+    private static final int TOP = 26;
     private static final int MARGIN = 6;
     /** Thickness of the hoop drawn around the cloth. */
-    private static final int HOOP = 8;
+    private static final int HOOP = 6;
     private static final int MATCH_ROWS = 5;
     private static final int ROW_HEIGHT = 12;
     private static final int SWATCH = 12;
     private static final int MAX_RECENT = 16;
     private static final int MAX_UNDO = 40;
-    private static final int[] WOOD = { 0xFF5A3D22, 0xFF8A6238, 0xFFB08A52, 0xFFC29A5E, 0xFFA07C48, 0xFF8A6238, 0xFF6B4A2B, 0xFF4A3119 };
+    /** The hoop's wood, from its inner edge outwards. One colour per pixel of thickness. */
+    private static final int[] WOOD = { 0xFF5A3D22, 0xFF8A6238, 0xFFB08A52, 0xFFC29A5E, 0xFF8A6238, 0xFF4A3119 };
 
     /** Colours used lately, newest first. Kept for the whole play session so every hoop offers them. */
     private static final List<Floss> RECENT = new ArrayList<>();
@@ -144,7 +149,7 @@ public class HoopScreen extends Screen {
 
         // top row: name and the buttons that act on the whole piece
         int x = MARGIN;
-        titleBox = new EditBox(this.font, x, 5, 104, 20, Component.translatable("gui.lillianscrossstitch.hoop.name"));
+        titleBox = new EditBox(this.font, x, 3, 104, 20, Component.translatable("gui.lillianscrossstitch.hoop.name"));
         titleBox.setMaxLength(PatternDraft.MAX_TITLE_LENGTH);
         titleBox.setValue(draft.title);
         titleBox.setHint(Component.translatable("gui.lillianscrossstitch.hoop.name"));
@@ -203,7 +208,7 @@ public class HoopScreen extends Screen {
 
     private int topButton(int x, int width, String key, Runnable action) {
         this.addRenderableWidget(Button.builder(Component.translatable("gui.lillianscrossstitch.hoop." + key), _ -> action.run())
-                .bounds(x, 5, width, 20)
+                .bounds(x, 3, width, 20)
                 .tooltip(Tooltip.create(Component.translatable("gui.lillianscrossstitch.hoop." + key + ".tooltip")))
                 .build());
         return x + width + 2;
@@ -234,7 +239,7 @@ public class HoopScreen extends Screen {
                     for (int x = 0; x < size; x++) {
                         double dx = x + 0.5 - middle, dy = y + 0.5 - middle;
                         double depth = Math.sqrt(dx * dx + dy * dy) - inner;
-                        ring.setPixel(x, y, depth >= 0 && depth < HOOP ? WOOD[HOOP - 1 - (int) depth] : 0);
+                        ring.setPixel(x, y, depth >= 0 && depth < HOOP ? WOOD[(int) depth] : 0);
                     }
                 }
                 this.minecraft.getTextureManager().register(RING_TEXTURE, new DynamicTexture(() -> "Cross stitch hoop ring", ring));
@@ -297,9 +302,8 @@ public class HoopScreen extends Screen {
             return;
         }
         // the comically square hoop: nested squares of wood
-        for (int i = 0; i < HOOP; i++) {
-            int inset = HOOP - i;
-            graphics.fill(clothX - inset, clothY - inset, clothX + clothSize + inset, clothY + clothSize + inset, WOOD[HOOP - 1 - i]);
+        for (int inset = HOOP; inset >= 1; inset--) {
+            graphics.fill(clothX - inset, clothY - inset, clothX + clothSize + inset, clothY + clothSize + inset, WOOD[inset - 1]);
         }
     }
 
@@ -415,7 +419,7 @@ public class HoopScreen extends Screen {
         this.setFocused(null);
 
         // a colour match or a recent colour
-        if (button == 0 && mouseX >= panelX && mouseX < panelX + panelWidth) {
+        if (button == LEFT && mouseX >= panelX && mouseX < panelX + panelWidth) {
             if (!matches.isEmpty() && mouseY >= matchY && mouseY < matchY + matches.size() * ROW_HEIGHT) {
                 pickMatch((int) ((mouseY - matchY) / ROW_HEIGHT));
                 return true;
@@ -432,21 +436,21 @@ public class HoopScreen extends Screen {
 
         if (overCloth(mouseX, mouseY)) {
             if (lineMode) {
-                if (button == 0) {
+                if (button == LEFT) {
                     lineStartX = corner(mouseX - clothX);
                     lineStartY = corner(mouseY - clothY);
-                } else if (button == 1) {
+                } else if (button == RIGHT) {
                     removeLineNear((mouseX - clothX) / cell, (mouseY - clothY) / cell);
                 }
                 return true;
             }
             int cellX = cellAt(mouseX - clothX), cellY = cellAt(mouseY - clothY);
-            if (button == 2) {
+            if (button == MIDDLE) {
                 Floss under = draft.flossAt(cellX, cellY);
                 if (under != null) setColor(under);
                 return true;
             }
-            if (button == 0 || button == 1) {
+            if (button == LEFT || button == RIGHT) {
                 strokeButton = button;
                 beforeStroke = draft.copy();
                 lastCellX = cellX;
@@ -456,7 +460,7 @@ public class HoopScreen extends Screen {
             }
         }
 
-        if (button == 0 && overView(mouseX, mouseY)) {
+        if (button == LEFT && overView(mouseX, mouseY)) {
             panning = true;
             return true;
         }
@@ -547,7 +551,7 @@ public class HoopScreen extends Screen {
     private void touch(int cellX, int cellY) {
         if (!PatternDraft.inside(cellX, cellY) || (round && !StitchRaster.insideRound(cellX, cellY))) return;
         boolean changed;
-        if (strokeButton == 0) {
+        if (strokeButton == LEFT) {
             changed = draft.stitch(cellX, cellY, color);
             if (!changed && draft.palette.size() >= PatternDraft.MAX_COLORS && !color.equals(draft.flossAt(cellX, cellY))) {
                 say(Component.translatable("gui.lillianscrossstitch.hoop.status.too_many_colors").getString());
@@ -560,7 +564,7 @@ public class HoopScreen extends Screen {
             rememberForUndo(beforeStroke);
             beforeStroke = null;
         }
-        stitchedAt[cellY * SIZE + cellX] = strokeButton == 0 ? System.currentTimeMillis() : 0;
+        stitchedAt[cellY * SIZE + cellX] = strokeButton == LEFT ? System.currentTimeMillis() : 0;
         clothDirty = true;
     }
 
