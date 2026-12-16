@@ -87,14 +87,17 @@ public class HoopScreen extends Screen {
     /** Colours used lately, newest first. Kept for the whole play session so every hoop offers them. */
     private static final List<Floss> RECENT = new ArrayList<>();
     /** How far along each variegated thread the stitcher is, by thread code. Kept for the play session. */
-    private static final Map<String, Long> VARIEGATED_USED = new HashMap<>();
+    static final Map<String, Long> VARIEGATED_USED = new HashMap<>();
     /** Which of {@link FlossPalette#CHANGE_LENGTHS} is chosen. */
     private static int changeLengthChoice = 2;
 
     private final InteractionHand hand;
     private final boolean round;
     private final PatternDraft draft;
-    private final Deque<PatternDraft> undo = new ArrayDeque<>();
+    /** One Undo step: the cloth as it was, and how far along each variegated thread was at that moment. */
+    private record UndoStep(PatternDraft cloth, Map<String, Long> threads) {}
+
+    private final Deque<UndoStep> undo = new ArrayDeque<>();
     private final long[] stitchedAt = new long[PatternDraft.CELLS];
     private final int[] pixels = new int[StitchRaster.VIEW_PIXELS * StitchRaster.VIEW_PIXELS];
     private final ReferenceView reference = new ReferenceView();
@@ -130,7 +133,7 @@ public class HoopScreen extends Screen {
     // what the mouse is in the middle of doing
     private int strokeButton = -1;
     private int lastCellX, lastCellY;
-    private @Nullable PatternDraft beforeStroke;
+    private @Nullable UndoStep beforeStroke;
     private int lineStartX = -1, lineStartY = -1;
     private boolean panning;
     private boolean draggingMap;
@@ -640,7 +643,7 @@ public class HoopScreen extends Screen {
             }
             if (button == LEFT || button == RIGHT) {
                 strokeButton = button;
-                beforeStroke = draft.copy();
+                beforeStroke = undoStep();
                 lastCellX = cellX;
                 lastCellY = cellY;
                 touch(cellX, cellY);
@@ -750,7 +753,12 @@ public class HoopScreen extends Screen {
 
     // ---------------------------------------------------------------- changing the cloth
 
-    private void rememberForUndo(PatternDraft before) {
+    /** The cloth and the thread positions right now, to go back to later. */
+    private UndoStep undoStep() {
+        return new UndoStep(draft.copy(), new HashMap<>(VARIEGATED_USED));
+    }
+
+    private void rememberForUndo(UndoStep before) {
         undo.push(before);
         while (undo.size() > MAX_UNDO) undo.removeLast();
     }
@@ -790,7 +798,7 @@ public class HoopScreen extends Screen {
             say(Component.translatable("gui.lillianscrossstitch.hoop.status.too_many_lines").getString());
             return;
         }
-        PatternDraft before = draft.copy();
+        UndoStep before = undoStep();
         int index = draft.indexOf(color);
         if (index < 0) {
             say(Component.translatable("gui.lillianscrossstitch.hoop.status.too_many_colors").getString());
@@ -812,16 +820,20 @@ public class HoopScreen extends Screen {
             }
         }
         if (nearest < 0) return;
-        rememberForUndo(draft.copy());
+        rememberForUndo(undoStep());
         draft.lines.remove(nearest);
         clothDirty = true;
     }
 
     private void undo() {
         if (undo.isEmpty()) return;
-        PatternDraft previous = undo.pop();
+        UndoStep step = undo.pop();
+        PatternDraft previous = step.cloth();
         previous.title = draft.title;
         draft.set(previous);
+        // wind the variegated threads back to where they were, so the next stitch carries on from there
+        VARIEGATED_USED.clear();
+        VARIEGATED_USED.putAll(step.threads());
         Arrays.fill(stitchedAt, 0);
         clothDirty = true;
     }
@@ -838,10 +850,12 @@ public class HoopScreen extends Screen {
     }
 
     private void reset() {
-        rememberForUndo(draft.copy());
+        rememberForUndo(undoStep());
         String title = draft.title;
         draft.clear();
         draft.title = title;
+        // a fresh cloth starts every variegated thread from its beginning (Undo puts them back)
+        VARIEGATED_USED.clear();
         Arrays.fill(stitchedAt, 0);
         clothDirty = true;
     }
@@ -884,7 +898,7 @@ public class HoopScreen extends Screen {
                 loaded.title = name.substring(0, Math.max(0, name.length() - OxsFormat.EXTENSION.length()));
                 if (loaded.title.length() > PatternDraft.MAX_TITLE_LENGTH) loaded.title = loaded.title.substring(0, PatternDraft.MAX_TITLE_LENGTH);
             }
-            rememberForUndo(draft.copy());
+            rememberForUndo(undoStep());
             draft.set(loaded);
             Arrays.fill(stitchedAt, 0);
             clothDirty = true;
