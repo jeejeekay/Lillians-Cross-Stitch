@@ -236,6 +236,9 @@ public final class SelfTest {
             }
             case 8 -> {
                 shot("4_lines_bigview");
+                for (var child : s.children()) {
+                    if (child instanceof net.minecraft.client.gui.components.AbstractWidget w) log("widget " + w.getMessage().getString() + " at " + w.getX() + "," + w.getY() + " " + w.getWidth() + "x" + w.getHeight() + " active=" + w.active);
+                }
                 // save file via Save button
                 click(s, 114 + 20, 15, 0);
                 wait = 5;
@@ -270,7 +273,12 @@ public final class SelfTest {
                 stage = 13;
             }
             case 13 -> {
-                if (mc.player == null || mc.level == null || mc.getSingleplayerServer() == null || s != null) return;
+                if (mc.player == null || mc.level == null || mc.getSingleplayerServer() == null) return;
+                if (s != null) {
+                    log("closing " + s.getClass().getSimpleName());
+                    mc.gui.setScreen(null);
+                    return;
+                }
                 log("in world");
                 wait = 60;
                 stage = 14;

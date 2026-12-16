@@ -21,7 +21,7 @@ jobs:
       - name: run client
         run: |
           mkdir -p run
-          printf 'onboardAccessibility:false\nnarrator:0\ntutorialStep:none\nmaxFps:30\nrenderDistance:4\nsimulationDistance:5\nsoundCategory_master:0.0\n' > run/options.txt
+          printf 'pauseOnLostFocus:false\nonboardAccessibility:false\nnarrator:0\ntutorialStep:none\nmaxFps:30\nrenderDistance:4\nsimulationDistance:5\nsoundCategory_master:0.0\n' > run/options.txt
           sudo apt-get update -qq >/dev/null 2>&1 || true
           sudo apt-get install -y -qq libegl1 libegl-mesa0 libgles2 mesa-vulkan-drivers libgl1-mesa-dri vulkan-tools mesa-utils >/dev/null 2>&1 || echo "apt failed"
           export LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe SDL_VIDEO_FORCE_EGL=${FORCE_EGL:-1} SDL_VIDEODRIVER=x11
@@ -52,6 +52,9 @@ jobs:
           from PIL import Image
           for f in sorted(glob.glob('run/screenshots/*.png')):
               im = Image.open(f).convert('RGB')
-              b = io.BytesIO(); im.save(b, 'JPEG', quality=88)
-              print('@@SHOT ' + f.split('/')[-1] + ' ' + base64.b64encode(b.getvalue()).decode())
+              b = io.BytesIO(); im.save(b, 'JPEG', quality=82)
+              data = base64.b64encode(b.getvalue()).decode()
+              name = f.split('/')[-1]
+              for i in range(0, len(data), 3000):
+                  print('@@SHOT ' + name + ' ' + data[i:i + 3000])
           PY
