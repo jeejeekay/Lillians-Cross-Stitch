@@ -1,18 +1,7 @@
-net.minecraft.client.Screenshot
-net.minecraft.client.gui.screens.worldselection.WorldOpenFlows
-net.minecraft.world.level.LevelSettings
-net.minecraft.world.level.levelgen.WorldOptions
-net.minecraft.world.level.levelgen.presets.WorldPresets
-net.minecraft.world.level.levelgen.WorldDimensions
-net.minecraft.client.server.IntegratedServer
-net.minecraft.server.level.ServerPlayer
-net.minecraft.server.level.ServerLevel
-net.minecraft.world.level.GameType
-net.minecraft.world.Difficulty
-net.minecraft.world.level.WorldDataConfiguration
-net.minecraft.client.gui.screens.worldselection.CreateWorldScreen
-net.minecraft.world.level.gamerules.GameRules
-net.minecraft.world.level.Level
-!javap -cp "$cp" -protected net.minecraft.client.Minecraft | grep -E "stop|RenderTarget|SingleplayerServer|createWorldOpenFlows|getOverlay|isRunning|disconnect|window|quickPlay|destroy"
-!javap -cp "$cp" -protected -constants com.mojang.blaze3d.platform.InputConstants | head -40
-!which xvfb-run Xvfb glxinfo vulkaninfo; dpkg -l | grep -E "mesa|xvfb|vulkan" | awk '{print $2}' | tr '\n' ' '
+net.minecraft.client.multiplayer.MultiPlayerGameMode
+net.minecraft.server.players.PlayerList
+!javap -cp "$cp" -protected net.minecraft.client.renderer.GameRenderer | grep -iE "target|screenshot"
+!javap -cp "$cp" -c -p net.minecraft.client.Screenshot | grep -A28 "grab(net.minecraft.client.Minecraft, boolean)" | grep -E "invoke|getfield|getstatic|grab"
+!javap -cp "$cp" -protected net.minecraft.client.gui.screens.TitleScreen | head -8
+!javap -cp "$cp" -protected net.minecraft.world.level.LevelSettings\$DifficultySettings | head -12
+!dpkg -l | grep -E "mesa|vulkan|libgl1|libegl" | awk '{print $2}' | tr '\n' ' '
