@@ -66,10 +66,11 @@ public class PieceScreen extends Screen {
     @Override
     protected void init() {
         int x = this.width - PANEL - 8, y = 30;
-        // stitch size
-        this.addRenderableWidget(Button.builder(Component.translatable("gui.lillianscrossstitch.piece.size", Math.round(display.stitchesPerBlock())),
-                _ -> change(display.withScale((display.scale() + 1) % DisplaySettings.SCALES.length)))
-                .bounds(x, y, PANEL, 20).tooltip(Tooltip.create(Component.translatable("gui.lillianscrossstitch.piece.size.tooltip"))).build());
+        // stitch size: smaller stitches (a smaller piece) or bigger
+        this.addRenderableWidget(Button.builder(Component.literal("-"), _ -> change(display.smaller())).bounds(x, y, 20, 20)
+                .tooltip(Tooltip.create(Component.translatable("gui.lillianscrossstitch.piece.smaller.tooltip"))).build()).active = display.canShrink();
+        this.addRenderableWidget(Button.builder(Component.literal("+"), _ -> change(display.bigger())).bounds(x + PANEL - 20, y, 20, 20)
+                .tooltip(Tooltip.create(Component.translatable("gui.lillianscrossstitch.piece.bigger.tooltip"))).build()).active = display.canGrow();
         y += 26;
         // bare cloth around the stitching
         this.addRenderableWidget(Button.builder(Component.literal("-"), _ -> change(display.withMargin(display.margin() - 1))).bounds(x, y, 20, 20).build()).active = display.margin() > 0;
@@ -116,6 +117,7 @@ public class PieceScreen extends Screen {
         if (hasPreview) graphics.blit(PREVIEW, left, top, left + w, top + h, 0F, 1F, 0F, 1F);
 
         int x = this.width - PANEL - 8;
+        graphics.centeredText(this.font, Component.translatable("gui.lillianscrossstitch.piece.size", Math.round(display.stitchesPerBlock())), x + PANEL / 2, 36, 0xFFFFFFFF);
         graphics.centeredText(this.font, Component.translatable("gui.lillianscrossstitch.piece.margin", display.margin()), x + PANEL / 2, 62, 0xFFFFFFFF);
         graphics.centeredText(this.font, Component.translatable("gui.lillianscrossstitch.piece.move"), x + PANEL / 2, 80, 0xFFD0D0D0);
         float blocksPerPixel = display.scaleFactor() / StitchRaster.PIXELS;
