@@ -4,7 +4,6 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.netty.buffer.ByteBuf;
 import java.nio.ByteBuffer;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -12,87 +11,91 @@ import net.minecraft.network.codec.StreamCodec;
 
 /**
  * A finished, unchangeable copy of a pattern: what the "pattern" data component on hoops, cross
- * stitch items and hung pieces holds. Two patterns with the same contents are equal, so identical
- * copies stack and share one texture.
+ * stitch items and hung pieces holds. It is kept packed small ({@link PatternBytes}); two patterns
+ * with the same contents are equal, so identical copies stack and share one texture.
  */
 public final class StitchPattern {
-    public static final StitchPattern EMPTY = new StitchPattern("", List.of(), new byte[PatternDraft.CELLS], List.of());
+    /** Packed patterns are a few hundred bytes to about 20 KB. Anything bigger than this is refused. */
+    public static final int MAX_PACKED = 60000;
+    /** A pattern is sent to the server in one packet, which has a hard size limit. */
+    public static final int MAX_SENDABLE = 30000;
 
-    private static final Codec<Floss> FLOSS_CODEC = RecordCodecBuilder.create(i -> i.group(
-            Codec.STRING.fieldOf("code").forGetter(Floss::code),
-            Codec.STRING.optionalFieldOf("name", "").forGetter(Floss::name),
-            Codec.INT.fieldOf("rgb").forGetter(Floss::rgb)).apply(i, Floss::new));
+    public static final StitchPattern EMPTY = fromDraft(new PatternDraft());
 
-    private static final Codec<byte[]> CELLS_CODEC = Codec.BYTE_BUFFER.xmap(buffer -> {
+    private static final Codec<byte[]> BYTES_CODEC = Codec.BYTE_BUFFER.xmap(buffer -> {
         ByteBuffer copy = buffer.duplicate();
         byte[] bytes = new byte[copy.remaining()];
         copy.get(bytes);
         return bytes;
     }, ByteBuffer::wrap);
 
-    public static final Codec<StitchPattern> CODEC = RecordCodecBuilder.create(i -> i.group(
+    private static final Codec<StitchPattern> PACKED_CODEC = RecordCodecBuilder.create(i -> i.group(
+            BYTES_CODEC.fieldOf("data").forGetter(p -> p.packed)).apply(i, StitchPattern::fromBytes));
+
+    // Pieces made before the cloth grew from 64 to 128 cells were saved field by field. They are read
+    // (and put in the middle of the bigger cloth); everything is written the new way.
+    private static final Codec<Floss> OLD_FLOSS_CODEC = RecordCodecBuilder.create(i -> i.group(
+            Codec.STRING.fieldOf("code").forGetter(Floss::code),
+            Codec.STRING.optionalFieldOf("name", "").forGetter(Floss::name),
+            Codec.INT.fieldOf("rgb").forGetter(Floss::rgb)).apply(i, (code, name, rgb) -> new Floss(code, name, rgb)));
+
+    private static final Codec<StitchPattern> OLD_CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.STRING.optionalFieldOf("title", "").forGetter(p -> p.title),
-            FLOSS_CODEC.listOf().optionalFieldOf("palette", List.of()).forGetter(p -> p.palette),
-            CELLS_CODEC.optionalFieldOf("cells", new byte[0]).forGetter(p -> p.cells),
-            Codec.LONG.xmap(StitchLine::unpack, StitchLine::pack).listOf().optionalFieldOf("lines", List.of()).forGetter(p -> p.lines))
-            .apply(i, StitchPattern::sanitized));
+            OLD_FLOSS_CODEC.listOf().optionalFieldOf("palette", List.of()).forGetter(p -> List.of()),
+            BYTES_CODEC.optionalFieldOf("cells", new byte[0]).forGetter(p -> new byte[0]),
+            Codec.LONG.xmap(StitchLine::unpack, StitchLine::pack).listOf().optionalFieldOf("lines", List.of()).forGetter(p -> List.of()))
+            .apply(i, StitchPattern::fromOldSave));
 
-    private static final StreamCodec<ByteBuf, Floss> FLOSS_STREAM_CODEC = StreamCodec.composite(
-            ByteBufCodecs.stringUtf8(Floss.MAX_CODE_LENGTH), Floss::code,
-            ByteBufCodecs.stringUtf8(Floss.MAX_NAME_LENGTH), Floss::name,
-            ByteBufCodecs.INT, Floss::rgb,
-            Floss::new);
+    public static final Codec<StitchPattern> CODEC = Codec.withAlternative(PACKED_CODEC, OLD_CODEC);
 
-    public static final StreamCodec<ByteBuf, StitchPattern> STREAM_CODEC = StreamCodec.composite(
-            ByteBufCodecs.stringUtf8(PatternDraft.MAX_TITLE_LENGTH), p -> p.title,
-            FLOSS_STREAM_CODEC.apply(ByteBufCodecs.list(PatternDraft.MAX_COLORS)), p -> p.palette,
-            ByteBufCodecs.byteArray(PatternDraft.CELLS), p -> p.cells,
-            ByteBufCodecs.VAR_LONG.map(StitchLine::unpack, StitchLine::pack).apply(ByteBufCodecs.list(PatternDraft.MAX_LINES)), p -> p.lines,
-            StitchPattern::sanitized);
+    public static final StreamCodec<ByteBuf, StitchPattern> STREAM_CODEC = ByteBufCodecs.byteArray(MAX_PACKED).map(StitchPattern::fromBytes, p -> p.packed);
 
-    private final String title;
-    private final List<Floss> palette;
-    private final byte[] cells;
-    private final List<StitchLine> lines;
+    private final byte[] packed;
     private final int hash;
+    private final String title;
+    private final int stitches;
+    private final int colors;
+    private final int lines;
 
-    private StitchPattern(String title, List<Floss> palette, byte[] cells, List<StitchLine> lines) {
-        this.title = title;
-        this.palette = palette;
-        this.cells = cells;
-        this.lines = lines;
-        this.hash = 31 * (31 * (31 * title.hashCode() + palette.hashCode()) + Arrays.hashCode(cells)) + lines.hashCode();
+    private StitchPattern(PatternDraft tidy) {
+        this.packed = PatternBytes.pack(tidy);
+        this.hash = Arrays.hashCode(packed);
+        this.title = tidy.title;
+        this.stitches = tidy.stitchCount();
+        this.colors = tidy.palette.size();
+        this.lines = tidy.lines.size();
     }
 
-    /** Builds a pattern from data that came from a save file or another player, fixing anything out of range. */
-    private static StitchPattern sanitized(String title, List<Floss> palette, byte[] cells, List<StitchLine> lines) {
-        if (title.length() > PatternDraft.MAX_TITLE_LENGTH) title = title.substring(0, PatternDraft.MAX_TITLE_LENGTH);
-        List<Floss> safePalette = palette.size() > PatternDraft.MAX_COLORS ? List.copyOf(palette.subList(0, PatternDraft.MAX_COLORS)) : List.copyOf(palette);
-        byte[] safeCells = Arrays.copyOf(cells, PatternDraft.CELLS);
-        for (int i = 0; i < safeCells.length; i++) {
-            if ((safeCells[i] & 0xFF) > safePalette.size()) safeCells[i] = 0;
+    /** From data that came from a save file or another player: unpacked, checked and packed again, so equal patterns always have equal bytes. */
+    private static StitchPattern fromBytes(byte[] bytes) {
+        return fromDraft(PatternBytes.unpack(bytes));
+    }
+
+    private static StitchPattern fromOldSave(String title, List<Floss> palette, byte[] cells, List<StitchLine> lines) {
+        PatternDraft draft = new PatternDraft();
+        draft.title = title.length() > PatternDraft.MAX_TITLE_LENGTH ? title.substring(0, PatternDraft.MAX_TITLE_LENGTH) : title;
+        for (Floss floss : palette) {
+            if (draft.palette.size() < PatternDraft.MAX_COLORS) draft.palette.add(floss);
         }
-        List<StitchLine> safeLines = new ArrayList<>();
-        for (StitchLine line : lines) {
-            if (safeLines.size() >= PatternDraft.MAX_LINES) break;
-            if (line.isValid(PatternDraft.SIZE, safePalette.size())) safeLines.add(line);
-        }
-        return new StitchPattern(title, safePalette, safeCells, List.copyOf(safeLines));
+        draft.placeCentred(cells, 64, lines);
+        PatternBytes.sanitize(draft);
+        return fromDraft(draft);
     }
 
     public static StitchPattern fromDraft(PatternDraft source) {
         PatternDraft draft = source.copy();
+        draft.title = draft.title.trim();
         draft.compact();
-        return sanitized(draft.title.trim(), draft.palette, draft.cells, draft.lines);
+        return new StitchPattern(draft);
     }
 
     public PatternDraft toDraft() {
-        PatternDraft draft = new PatternDraft();
-        draft.title = title;
-        draft.palette.addAll(palette);
-        System.arraycopy(cells, 0, draft.cells, 0, PatternDraft.CELLS);
-        draft.lines.addAll(lines);
-        return draft;
+        return PatternBytes.unpack(packed);
+    }
+
+    /** How many bytes this pattern takes when sent or saved. */
+    public int packedSize() {
+        return packed.length;
     }
 
     public String title() {
@@ -100,30 +103,25 @@ public final class StitchPattern {
     }
 
     public int colorCount() {
-        return palette.size();
+        return colors;
     }
 
     public int lineCount() {
-        return lines.size();
+        return lines;
     }
 
     public int stitchCount() {
-        int n = 0;
-        for (byte b : cells) if (b != 0) n++;
-        return n;
+        return stitches;
     }
 
     public boolean isBlank() {
-        if (!lines.isEmpty()) return false;
-        for (byte b : cells) if (b != 0) return false;
-        return true;
+        return stitches == 0 && lines == 0;
     }
 
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
-        return o instanceof StitchPattern other && hash == other.hash && title.equals(other.title) && palette.equals(other.palette)
-                && Arrays.equals(cells, other.cells) && lines.equals(other.lines);
+        return o instanceof StitchPattern other && hash == other.hash && Arrays.equals(packed, other.packed);
     }
 
     @Override
@@ -133,6 +131,6 @@ public final class StitchPattern {
 
     @Override
     public String toString() {
-        return "StitchPattern[" + title + ", " + stitchCount() + " stitches]";
+        return "StitchPattern[" + title + ", " + stitches + " stitches]";
     }
 }

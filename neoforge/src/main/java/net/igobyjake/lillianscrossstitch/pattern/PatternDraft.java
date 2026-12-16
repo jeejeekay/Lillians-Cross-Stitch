@@ -9,8 +9,10 @@ import java.util.List;
  * {@link StitchPattern} is the frozen copy that gets stored on items and blocks.
  */
 public final class PatternDraft {
-    /** The cloth is always this many cells wide and tall. */
-    public static final int SIZE = 64;
+    /** The cloth is always this many cells wide and tall: one block of wall at the normal stitch size. */
+    public static final int SIZE = 128;
+    /** The hoop shows this many cells of the cloth at a time (a quarter of it). */
+    public static final int VIEW = 64;
     public static final int CELLS = SIZE * SIZE;
     /** Cells hold a palette index + 1 in one byte, 0 meaning "no stitch". */
     public static final int MAX_COLORS = 255;
@@ -58,7 +60,7 @@ public final class PatternDraft {
     public int indexOf(Floss floss) {
         for (int i = 0; i < palette.size(); i++) {
             Floss f = palette.get(i);
-            if (f.rgb() == floss.rgb() && f.code().equals(floss.code())) return i;
+            if (f.rgb() == floss.rgb() && f.metallic() == floss.metallic() && f.code().equals(floss.code())) return i;
         }
         if (palette.size() >= MAX_COLORS) {
             compact();
@@ -163,6 +165,28 @@ public final class PatternDraft {
         minX = Math.min(minX, SIZE - 1);
         minY = Math.min(minY, SIZE - 1);
         return new int[] { minX, minY, Math.min(SIZE, maxX), Math.min(SIZE, maxY) };
+    }
+
+    public boolean hasMetallic() {
+        for (Floss floss : palette) if (floss.metallic()) return true;
+        return false;
+    }
+
+    /**
+     * Puts a cloth of an older, smaller size in the middle of this one. {@code oldCells} is
+     * {@code oldSize * oldSize} cells; line ends are moved by the same amount.
+     */
+    public void placeCentred(byte[] oldCells, int oldSize, List<StitchLine> oldLines) {
+        int offset = (SIZE - oldSize) / 2;
+        for (int y = 0; y < oldSize; y++) {
+            for (int x = 0; x < oldSize; x++) {
+                int from = y * oldSize + x;
+                if (from < oldCells.length) cells[(y + offset) * SIZE + x + offset] = oldCells[from];
+            }
+        }
+        for (StitchLine line : oldLines) {
+            lines.add(new StitchLine(line.x1() + offset, line.y1() + offset, line.x2() + offset, line.y2() + offset, line.color()));
+        }
     }
 
     public void clear() {

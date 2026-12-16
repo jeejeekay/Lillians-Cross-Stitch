@@ -2,6 +2,7 @@ package net.igobyjake.lillianscrossstitch.item;
 
 import java.util.function.Consumer;
 import net.igobyjake.lillianscrossstitch.ModComponents;
+import net.igobyjake.lillianscrossstitch.pattern.DisplaySettings;
 import net.igobyjake.lillianscrossstitch.pattern.StitchPattern;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -24,6 +25,10 @@ public final class PatternTooltip {
             if (pattern.lineCount() > 0) {
                 lines.accept(Component.translatable("tooltip.lillianscrossstitch.lines", pattern.lineCount()).withStyle(ChatFormatting.GRAY));
             }
+        }
+        DisplaySettings display = stack.get(ModComponents.DISPLAY.get());
+        if (display != null && display.scale() != 0) {
+            lines.accept(Component.translatable("tooltip.lillianscrossstitch.size", Math.round(display.stitchesPerBlock())).withStyle(ChatFormatting.GRAY));
         }
     }
 }

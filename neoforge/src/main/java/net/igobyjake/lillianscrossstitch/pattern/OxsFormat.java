@@ -120,7 +120,7 @@ public final class OxsFormat {
                     if (known != null) code = known.code();
                     if (code.isEmpty()) code = "#" + String.format("%06X", rgb);
                     paletteMap.put(index, draft.palette.size());
-                    draft.palette.add(new Floss(code, flossName, rgb));
+                    draft.palette.add(new Floss(code, flossName, rgb, known != null && known.metallic()));
                 }
                 case "stitch" -> {
                     Integer index = paletteMap.get((int) number(a.get("palindex"), -1));
