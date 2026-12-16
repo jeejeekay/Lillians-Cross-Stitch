@@ -250,7 +250,7 @@ public final class SelfTest {
                     ServerLevel level = server.overworld();
                     ServerPlayer sp = server.getPlayerList().getPlayers().get(0);
                     for (int x = -4; x <= 4; x++) for (int z = -3; z <= 4; z++) level.setBlockAndUpdate(new BlockPos(BX + x, BY - 1, BZ + z), Blocks.SMOOTH_STONE.defaultBlockState());
-                    for (int x = -4; x <= 4; x++) for (int y = 0; y < 4; y++) level.setBlockAndUpdate(new BlockPos(BX + x, BY + y, BZ + 4), Blocks.WHITE_CONCRETE.defaultBlockState());
+                    for (int x = -4; x <= 4; x++) for (int y = 0; y < 4; y++) level.setBlockAndUpdate(new BlockPos(BX + x, BY + y, BZ + 4), Blocks.SMOOTH_STONE.defaultBlockState());
                     place(level, new BlockPos(BX - 2, BY + 1, BZ + 3), false, demo(false));
                     place(level, new BlockPos(BX - 1, BY + 1, BZ + 3), true, demo(false));
                     place(level, new BlockPos(BX, BY + 1, BZ + 3), false, demo(true));
