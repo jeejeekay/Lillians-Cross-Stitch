@@ -189,6 +189,32 @@ public final class PatternDraft {
         }
     }
 
+    /**
+     * Moves every stitch and line by ({@code dx}, {@code dy}) cells. Nothing moves, and false comes
+     * back, when that would push any of them off the cloth.
+     */
+    public boolean shift(int dx, int dy) {
+        if ((dx == 0 && dy == 0) || isBlank()) return false;
+        for (int y = 0; y < SIZE; y++) {
+            for (int x = 0; x < SIZE; x++) {
+                if (cells[y * SIZE + x] != 0 && !inside(x + dx, y + dy)) return false;
+            }
+        }
+        for (StitchLine line : lines) {
+            if (Math.min(line.x1(), line.x2()) + dx < 0 || Math.max(line.x1(), line.x2()) + dx > SIZE
+                    || Math.min(line.y1(), line.y2()) + dy < 0 || Math.max(line.y1(), line.y2()) + dy > SIZE) return false;
+        }
+        byte[] moved = new byte[CELLS];
+        for (int y = 0; y < SIZE; y++) {
+            for (int x = 0; x < SIZE; x++) {
+                if (cells[y * SIZE + x] != 0) moved[(y + dy) * SIZE + x + dx] = cells[y * SIZE + x];
+            }
+        }
+        System.arraycopy(moved, 0, cells, 0, CELLS);
+        lines.replaceAll(line -> new StitchLine(line.x1() + dx, line.y1() + dy, line.x2() + dx, line.y2() + dy, line.color()));
+        return true;
+    }
+
     public void clear() {
         Arrays.fill(cells, (byte) 0);
         lines.clear();

@@ -8,8 +8,9 @@ Mod id `lillianscrossstitch`. This branch is the NeoForge 26.3 version; the proj
 1. Craft a hoop: the square **Minecraft Hoop** or the round **Classic Hoop**.
 2. Use it with paper in your inventory. One paper becomes the cloth and the stitching screen opens.
 3. Stitch. The cloth is 128x128 squares (one block of wall at the normal stitch size) and the hoop shows a
-   64x64 part of it. Move the hoop with the arrows on its four sides, the arrow keys, the mouse wheel or the
-   little map in the corner (one square at a time, eight with Shift).
+   64x64 part of it. Move the hoop a grid square (10 stitches) at a time with the arrows on its four sides,
+   the arrow keys or the mouse wheel, or click the little map in the corner; the cloth slides over.
+   **Hold Shift** with an arrow to move all the stitches a grid square instead, leaving the hoop where it is.
    - type a thread colour in the colour box: a DMC number (`310`), part of a name (`salmon`), or
      `#RRGGBB` for the closest thread. Enter takes the first match. Colours you used are kept under it.
    - **metallic** threads (DMC Light Effects, `E3821`, or type `metallic`) are shinier and twinkle.
