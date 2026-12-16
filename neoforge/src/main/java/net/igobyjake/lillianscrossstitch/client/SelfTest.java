@@ -454,6 +454,20 @@ public final class SelfTest {
             case 30 -> {
                 shot("12b_world_wall_edge_on");
                 IntegratedServer server = mc.getSingleplayerServer();
+                server.execute(() -> server.getPlayerList().getPlayers().get(0).teleportTo(server.overworld(), BX + 6.3, BY + 0.1, BZ + 1.5, Set.of(), 90F, 12F, false));
+                wait = 40;
+                stage = 31;
+            }
+            case 31 -> {
+                shot("12c_stands_side_profile");
+                IntegratedServer server = mc.getSingleplayerServer();
+                server.execute(() -> server.getPlayerList().getPlayers().get(0).teleportTo(server.overworld(), BX + 3.5, BY + 0.2, BZ - 0.7, Set.of(), 0F, 25F, false));
+                wait = 40;
+                stage = 32;
+            }
+            case 32 -> {
+                shot("12d_stand_close_front");
+                IntegratedServer server = mc.getSingleplayerServer();
                 server.execute(() -> server.getPlayerList().getPlayers().get(0).teleportTo(server.overworld(), BX - 1.5, BY + 0.3, BZ + 3.3, Set.of(), 168F, 18F, false));
                 wait = 40;
                 stage = 17;
