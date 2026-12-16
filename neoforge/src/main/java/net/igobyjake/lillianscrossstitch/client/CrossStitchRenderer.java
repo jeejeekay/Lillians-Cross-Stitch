@@ -68,6 +68,8 @@ public class CrossStitchRenderer implements BlockEntityRenderer<CrossStitchBlock
     }
 
     private static void vertex(VertexConsumer vertices, PoseStack.Pose pose, float x, float y, float u, float v, int light) {
-        vertices.addVertex(pose, x, y, 0F).setColor(-1).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose, 0F, 0F, 1F);
+        // The normal points straight up whichever wall the piece hangs on, so the cloth is lit the same
+        // (and at full brightness for the light level) on every wall instead of going grey on some.
+        vertices.addVertex(pose, x, y, 0F).setColor(-1).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0F, 1F, 0F);
     }
 }

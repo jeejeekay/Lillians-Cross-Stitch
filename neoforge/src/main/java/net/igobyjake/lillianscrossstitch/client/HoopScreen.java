@@ -164,7 +164,7 @@ public class HoopScreen extends Screen {
         topButton(x, 40, "done", this::onClose);
 
         // colour box
-        int boxWidth = Math.min(112, panelWidth - 22);
+        int boxWidth = Math.min(84, panelWidth - 22);
         colorBox = new EditBox(this.font, panelX, TOP, boxWidth, 18, Component.translatable("gui.lillianscrossstitch.hoop.color"));
         colorBox.setMaxLength(32);
         colorBox.setValue(colorText);
@@ -352,6 +352,9 @@ public class HoopScreen extends Screen {
         swatch(graphics, boxRight + 4, TOP, 18, color);
         String current = this.font.plainSubstrByWidth(color.label(), Math.max(0, panelX + panelWidth - boxRight - 28));
         graphics.text(this.font, current, boxRight + 26, TOP + 5, 0xFFFFFFFF);
+        if (mouseX >= boxRight + 4 && mouseX < panelX + panelWidth && mouseY >= TOP && mouseY < TOP + 18) {
+            graphics.setTooltipForNextFrame(this.font, Component.literal(color.label() + "  #" + color.hex()), mouseX, mouseY);
+        }
 
         if (!matches.isEmpty()) {
             graphics.fill(panelX, matchY - 1, panelX + panelWidth, matchY + MATCH_ROWS * ROW_HEIGHT + 1, 0xC0000000);
