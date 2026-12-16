@@ -306,21 +306,28 @@ public final class SelfTest {
                     sp.getInventory().add(new ItemStack(Items.PAPER, 3));
                     log("scene built; glass-backed piece state " + level.getBlockState(new BlockPos(BX - 5, BY + 1, BZ + 4)));
                 });
-                wait = 80;
+                wait = 160;
                 stage = 15;
             }
             case 15 -> {
                 shot("11_world_front");
                 IntegratedServer server = mc.getSingleplayerServer();
-                server.execute(() -> server.getPlayerList().getPlayers().get(0).teleportTo(server.overworld(), BX + 5.5, BY + 0.5, BZ + 3.2, Set.of(), 100F, 12F, false));
-                wait = 30;
+                server.execute(() -> server.getPlayerList().getPlayers().get(0).teleportTo(server.overworld(), BX + 2.5, BY + 0.2, BZ - 1.0, Set.of(), 60F, 8F, false));
+                wait = 40;
                 stage = 16;
             }
             case 16 -> {
-                shot("12_world_side");
+                shot("12_world_stands");
                 IntegratedServer server = mc.getSingleplayerServer();
-                server.execute(() -> server.getPlayerList().getPlayers().get(0).teleportTo(server.overworld(), BX - 2.5, BY + 0.3, BZ + 3.3, Set.of(), 170F, 20F, false));
-                wait = 30;
+                server.execute(() -> server.getPlayerList().getPlayers().get(0).teleportTo(server.overworld(), BX - 0.5, BY + 0.2, BZ + 3.75, Set.of(), 79F, -4F, false));
+                wait = 40;
+                stage = 30;
+            }
+            case 30 -> {
+                shot("12b_world_wall_edge_on");
+                IntegratedServer server = mc.getSingleplayerServer();
+                server.execute(() -> server.getPlayerList().getPlayers().get(0).teleportTo(server.overworld(), BX - 1.5, BY + 0.3, BZ + 3.3, Set.of(), 168F, 18F, false));
+                wait = 40;
                 stage = 17;
             }
             case 17 -> {
@@ -377,11 +384,15 @@ public final class SelfTest {
                     ServerPlayer sp = server.getPlayerList().getPlayers().get(0);
                     ItemStack held = sp.getItemInHand(InteractionHand.MAIN_HAND);
                     log("held " + held + " display=" + held.get(ModComponents.DISPLAY.get()));
+                    AABB area = new AABB(BX - 8, BY - 30, BZ - 8, BX + 8, BY + 8, BZ + 8);
                     level.destroyBlock(new BlockPos(BX - 2, BY + 1, BZ + 4), true);
+                    log("after breaking one: " + level.getEntitiesOfClass(ItemEntity.class, area).size() + " item(s)");
                     level.setBlockAndUpdate(new BlockPos(BX - 5, BY + 1, BZ + 5), Blocks.AIR.defaultBlockState());
+                    log("after removing the glass: " + level.getEntitiesOfClass(ItemEntity.class, area).size() + " item(s)");
                     level.setBlockAndUpdate(new BlockPos(BX + 3, BY - 1, BZ + 1), Blocks.AIR.defaultBlockState());
-                    for (ItemEntity e : level.getEntitiesOfClass(ItemEntity.class, new AABB(BX - 8, BY - 3, BZ - 8, BX + 8, BY + 8, BZ + 8))) {
-                        log("dropped " + e.getItem() + " pattern=" + e.getItem().get(ModComponents.PATTERN.get()) + " display=" + e.getItem().get(ModComponents.DISPLAY.get()));
+                    log("after removing the floor under a stand: " + level.getEntitiesOfClass(ItemEntity.class, area).size() + " item(s)");
+                    for (ItemEntity e : level.getEntitiesOfClass(ItemEntity.class, area)) {
+                        log("dropped " + e.getItem() + " at " + e.blockPosition() + " pattern=" + e.getItem().get(ModComponents.PATTERN.get()) + " display=" + e.getItem().get(ModComponents.DISPLAY.get()));
                     }
                     log("glass-backed now " + level.getBlockState(new BlockPos(BX - 5, BY + 1, BZ + 4)) + "; stand over hole now " + level.getBlockState(new BlockPos(BX + 3, BY, BZ + 1)));
                 });
