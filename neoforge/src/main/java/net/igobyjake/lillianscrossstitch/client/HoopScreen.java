@@ -73,7 +73,7 @@ public class HoopScreen extends Screen {
     private static final int SLIDE_MARGIN = 2 * SLIDE_LIMIT;
     private static final int SLIDE_CELLS = VIEW + 2 * SLIDE_MARGIN;
     /** How quickly a slide settles: the distance left shrinks to about a third every this many milliseconds. */
-    private static final double SLIDE_MILLIS = 45;
+    private static final double SLIDE_MILLIS = 60;
     private static final int KEY_Z = InputConstants.getKey("key.keyboard.z").getValue();
     private static final int KEY_LEFT = InputConstants.getKey("key.keyboard.left").getValue();
     private static final int KEY_RIGHT = InputConstants.getKey("key.keyboard.right").getValue();
