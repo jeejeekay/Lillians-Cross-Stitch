@@ -22,7 +22,6 @@ import net.igobyjake.lillianscrossstitch.pattern.StitchPattern;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -275,11 +274,17 @@ public final class SelfTest {
             }
             case 12 -> {
                 shot("7_round");
-                mc.gui.setScreen(null);
-                CreateWorldScreen.testWorld(mc, () -> {});
+                mc.createWorldOpenFlows().createFreshLevel("lcs_test",
+                        new net.minecraft.world.level.LevelSettings("lcs_test", GameType.CREATIVE, net.minecraft.world.level.LevelSettings.DifficultySettings.DEFAULT, true, net.minecraft.world.level.WorldDataConfiguration.DEFAULT),
+                        new net.minecraft.world.level.levelgen.WorldOptions(1234L, false, false),
+                        net.minecraft.world.level.levelgen.presets.WorldPresets::createNormalWorldDimensions, s);
                 stage = 13;
             }
             case 13 -> {
+                if (total % 100 == 0) {
+                    log("waiting for world: screen=" + (s == null ? "none" : s.getClass().getSimpleName()) + " player=" + (mc.player != null) + " level=" + (mc.level != null));
+                    if (total % 1000 == 0) shot("7b_waiting_" + total);
+                }
                 if (mc.player == null || mc.level == null || mc.getSingleplayerServer() == null) return;
                 if (s != null) {
                     log("closing " + s.getClass().getSimpleName());
