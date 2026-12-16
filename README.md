@@ -7,19 +7,29 @@ Mod id `lillianscrossstitch`. This branch is the NeoForge 26.3 version; the proj
 
 1. Craft a hoop: the square **Minecraft Hoop** or the round **Classic Hoop**.
 2. Use it with paper in your inventory. One paper becomes the cloth and the stitching screen opens.
-3. Stitch on the 64x64 cloth:
+3. Stitch. The cloth is 128x128 squares (one block of wall at the normal stitch size) and the hoop shows a
+   64x64 part of it. Move the hoop with the arrows on its four sides, the arrow keys, the mouse wheel or the
+   little map in the corner (one square at a time, eight with Shift).
    - type a thread colour in the colour box: a DMC number (`310`), part of a name (`salmon`), or
      `#RRGGBB` for the closest thread. Enter takes the first match. Colours you used are kept under it.
+   - **metallic** threads (DMC Light Effects, `E3821`, or type `metallic`) are shinier and twinkle.
+   - **variegated** threads (`4010`, or type `variegated`) change colour as you stitch: each stitch takes the
+     next shade along the thread. The button under the colour box sets how many stitches a colour change takes.
    - left click or drag stitches, right click unpicks, middle click picks up the colour under the cursor.
-   - **Lines** mode sews embroidery lines from one cell corner to another (right click removes one).
-   - Undo is Ctrl+Z.
+   - **Lines** mode sews embroidery lines from one corner to another (right click removes one).
+   - Undo is Ctrl+Z. **Reset** wipes the cloth (it asks first, and Undo brings it back).
 4. The **pattern viewer** shows a picture or PDF of a pattern next to your work: press *Pattern...* (files in
    `config/lillianscrossstitch/reference`) or drop a file on the game window. Wheel zooms, drag moves.
-5. **Save** writes the pattern to `config/lillianscrossstitch/patterns` as an Open Cross Stitch (`.oxs`)
+5. **Save** writes the whole cloth to `config/lillianscrossstitch/patterns` as an Open Cross Stitch (`.oxs`)
    file, the format other cross stitch programs read and write. **Load** (or dropping an `.oxs` file on
    the window) brings one back.
 6. **Take Off Hoop** gives you the finished **Cross Stitch**. Craft it with paper to make copies (like
-   copying a map), or with a square or round frame to get a framed piece you can place on a wall.
+   copying a map), or with a square or round frame to get a framed piece.
+7. Use a finished or framed piece **in the air** to choose its framing: the stitch size (128 to a block is
+   normal; bigger stitches make a bigger piece), how much bare cloth shows around the stitching, and where
+   the frame sits (moved a square at a time).
+8. Put a framed piece on the **side of any block** and it hangs there like a painting, one pixel thick. Put it
+   on **top of a block** and it stands on a little easel, leaning back, turned to face you.
 
 The work in progress stays on the hoop when you close the screen.
 
@@ -35,7 +45,7 @@ Java 25: `cd neoforge` then `gradlew build`; the jar lands in `neoforge/build/li
 | `pattern/` | The pattern itself, with no game code: thread colours, drawing stitches into pixels, `.oxs` files |
 | `item/`, `block/`, `network/` | Hoops, the cross stitch item, the framed wall block, the "save my hoop" packet |
 | `client/` | The stitching screen, the pattern viewer, and drawing hung pieces |
-| `resources/assets/.../floss/dmc.csv` | The thread colour list (`code,name,hex`); `tools/gen_floss.py` makes it |
+| `resources/assets/.../floss/*.csv` | The thread colour lists (solid, metallic, variegated); `tools/gen_floss.py` makes them |
 | `tools/gen_item_textures.py` | Draws the placeholder item pictures |
 
 ## Credits and licences
@@ -44,5 +54,7 @@ Java 25: `cd neoforge` then `gradlew build`; the jar lands in `neoforge/build/li
 - Thread colours: the DMC colour table from [sharlagelfand/dmc](https://github.com/sharlagelfand/dmc) (MIT),
   compiled from [adrianj/CrossStitchCreator](https://github.com/adrianj/CrossStitchCreator). Screen colours
   of real thread are approximate. DMC is a trademark of its owner; this mod is not affiliated with it.
+- Which solid colours each variegated thread runs through: [thread-bare.com](https://www.thread-bare.com/blog/dmc-color-variations-and-their-corresponding-solid-colors).
+  Color Variations names and the Light Effects (metallic) names and screen colours: [stitchmate.app](https://stitchmate.app/tools/dmc-specialty-floss-color-chart).
 - PDF pages are drawn with [Apache PDFBox](https://pdfbox.apache.org/) (Apache License 2.0), packed inside the jar.
 - Pattern files follow the [Open Cross Stitch format](https://www.ursasoftware.com/OXSFormat/) by Ursa Software.
