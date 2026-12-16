@@ -1,7 +1,6 @@
-net.minecraft.client.multiplayer.MultiPlayerGameMode
-net.minecraft.server.players.PlayerList
-!javap -cp "$cp" -protected net.minecraft.client.renderer.GameRenderer | grep -iE "target|screenshot"
-!javap -cp "$cp" -c -p net.minecraft.client.Screenshot | grep -A28 "grab(net.minecraft.client.Minecraft, boolean)" | grep -E "invoke|getfield|getstatic|grab"
-!javap -cp "$cp" -protected net.minecraft.client.gui.screens.TitleScreen | head -8
-!javap -cp "$cp" -protected net.minecraft.world.level.LevelSettings\$DifficultySettings | head -12
-!dpkg -l | grep -E "mesa|vulkan|libgl1|libegl" | awk '{print $2}' | tr '\n' ' '
+net.minecraft.client.gui.components.events.ContainerEventHandler
+!javap -cp "$cp" -c -p net.minecraft.client.gui.components.events.ContainerEventHandler | grep -A45 "boolean mouseClicked" | grep -E "invoke|if|return|goto|mouseClicked" | head -40
+!echo ----; javap -cp "$cp" -c -p net.minecraft.client.gui.components.AbstractWidget | grep -A40 "public boolean mouseClicked" | grep -E "invoke|if|return|getfield|mouseClicked" | head -30
+!echo ----; javap -cp "$cp" -c -p net.minecraft.client.gui.components.AbstractWidget | grep -A30 "public boolean isMouseOver" | grep -E "invoke|if|return|getfield|isMouseOver" | head -24
+!echo ----; javap -cp "$cp" -c -p net.minecraft.client.gui.screens.Screen | grep -B2 -A30 "public boolean isMouseOver" | grep -E "invoke|if|return|getfield|isMouseOver" | head -24
+!echo ----; javap -cp "$cp" -c -p net.minecraft.client.MouseHandler | grep -A120 "void onButton" | grep -E "invoke" | head -50
