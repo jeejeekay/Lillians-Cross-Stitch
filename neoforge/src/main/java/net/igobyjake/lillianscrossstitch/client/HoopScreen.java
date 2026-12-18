@@ -34,6 +34,7 @@ import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import org.jspecify.annotations.Nullable;
 
@@ -58,20 +59,16 @@ public class HoopScreen extends Screen {
     private static final Identifier RING_TEXTURE = Identifier.fromNamespaceAndPath(LilliansCrossStitch.MOD_ID, "dynamic/hoop_ring");
 
     private static final int SIZE = PatternDraft.SIZE;
-    private static final int VIEW = PatternDraft.VIEW;
-    private static final int MAX_SCROLL = SIZE - VIEW;
     /** One square of the chart grid: the arrows move the hoop, or the stitches, this far. */
     private static final int GRID = 10;
-    /**
-     * Where the hoop can sit, across or down: one grid square apart, lined up with the guide lines,
-     * plus the two edges of the cloth (the last move to an edge is a little longer).
-     */
-    private static final int[] STOPS = stops();
+    /** Scrolled all the way up, the hoop shows this many cells above the cloth: the strip with the grid numbers. */
+    private static final int HEADER = GRID;
+    /** Zoomed all the way in, the hoop still shows at least this many cells across. */
+    private static final int MIN_VIEW = 16;
     /** How far a slide can lag behind, in cells (more than this and it jumps the rest). */
-    private static final int SLIDE_LIMIT = 12;
+    private static final int SLIDE_LIMIT = 2 * GRID;
     /** Cells of cloth drawn around the hoop's view while sliding. */
     private static final int SLIDE_MARGIN = 2 * SLIDE_LIMIT;
-    private static final int SLIDE_CELLS = VIEW + 2 * SLIDE_MARGIN;
     /** How quickly a slide settles: the distance left shrinks to about a third every this many milliseconds. */
     private static final double SLIDE_MILLIS = 60;
     private static final int KEY_Z = InputConstants.getKey("key.keyboard.z").getValue();
@@ -104,18 +101,22 @@ public class HoopScreen extends Screen {
     static final Map<String, Long> VARIEGATED_USED = new HashMap<>();
     /** Which of {@link FlossPalette#CHANGE_LENGTHS} is chosen. */
     private static int changeLengthChoice = 2;
+    /** Zoom, in screen pixels per cloth pixel more (+) or fewer (-) than the size that shows 64 cells. Kept for the play session. */
+    private static int zoom;
 
     private final InteractionHand hand;
-    private final boolean round;
+    /** Round hoop or square: chosen on this screen and kept on the hoop. */
+    boolean round;
     private final PatternDraft draft;
     /** One Undo step: the cloth as it was, and how far along each variegated thread was at that moment. */
     private record UndoStep(PatternDraft cloth, Map<String, Long> threads) {}
 
     private final Deque<UndoStep> undo = new ArrayDeque<>();
     private final long[] stitchedAt = new long[PatternDraft.CELLS];
-    private final int[] pixels = new int[StitchRaster.VIEW_PIXELS * StitchRaster.VIEW_PIXELS];
+    /** The part of the cloth the hoop shows, as pixels (sized for {@link #view}). */
+    private int[] pixels = new int[0];
     /** While sliding: the cloth around the view, drawn once, then cut from with the slide's offset each frame. */
-    private final int[] slidePixels = new int[SLIDE_CELLS * StitchRaster.CELL * SLIDE_CELLS * StitchRaster.CELL];
+    private int[] slidePixels = new int[0];
     private final ReferenceView reference = new ReferenceView();
 
     Floss color;
@@ -130,8 +131,15 @@ public class HoopScreen extends Screen {
     private int lastTwinkle = StitchRaster.NO_TWINKLE;
     private int ringSize;
 
-    /** The top left cell of the part of the cloth the hoop shows. */
+    /** How many cells across (and down) the hoop shows: 64 before zooming. */
+    int view = PatternDraft.VIEW;
+    /** The top left cell of the part of the cloth the hoop shows. viewY goes below 0 to show the numbered strip above the cloth. */
     int viewX, viewY;
+    /** Where the hoop can sit, across and down (see {@link #stops}). */
+    private int[] stopsX = { 0 }, stopsY = { 0 };
+    /** The cell the hoop should be centred on when it is first laid out. */
+    private int startX, startY;
+    private boolean placed;
     /**
      * The smooth slide, in cloth pixels: how far from its real place the cloth is drawn right now.
      * The hoop's slide moves the guide lines too; the stitches' slide (after moving them) does not.
@@ -146,6 +154,8 @@ public class HoopScreen extends Screen {
     int texel = 1;
     int cellPx, clothPx, originPxX, originPxY;
     int clothX, clothY, clothSize;
+    /** The square the hoop sits in (it is this big at the normal zoom); the arrows go around it. */
+    int areaPx, areaX, areaY, areaSize;
     int mapX, mapY;
     int panelX, panelWidth, matchY, recentY, recentColumns;
     int viewerX, viewerY, viewerWidth, viewerHeight;
@@ -178,52 +188,57 @@ public class HoopScreen extends Screen {
         this.color = RECENT.isEmpty() ? FlossPalette.BLACK : RECENT.get(0);
         // start over the stitching if there is any, else in the middle of the cloth
         int[] bounds = draft.bounds();
-        int midX = bounds == null ? SIZE / 2 : (bounds[0] + bounds[2]) / 2, midY = bounds == null ? SIZE / 2 : (bounds[1] + bounds[3]) / 2;
-        viewX = nearestStop(midX - VIEW / 2);
-        viewY = nearestStop(midY - VIEW / 2);
+        startX = bounds == null ? SIZE / 2 : (bounds[0] + bounds[2]) / 2;
+        startY = bounds == null ? SIZE / 2 : (bounds[1] + bounds[3]) / 2;
     }
 
-    private static int[] stops() {
+    /**
+     * Where the hoop can sit along one side: every grid square (lined up with the grid lines, which
+     * are every ten cells from the cloth's edge), plus the far edge of the cloth; the last move to it
+     * can be a little longer. {@code first} is the lowest place: 0, or above the cloth for the numbers.
+     */
+    private static int[] stops(int first, int max) {
         List<Integer> list = new ArrayList<>();
-        list.add(0);
-        // the guide lines are at 4, 14 ... 124, so a hoop at 2, 12 ... 62 shows them in the same places
-        int first = (MAX_SCROLL / 2) % GRID;
-        for (int at = first; at <= MAX_SCROLL; at += GRID) {
-            if (at >= GRID && at <= MAX_SCROLL - GRID) list.add(at);
-        }
-        list.add(MAX_SCROLL);
+        list.add(first);
+        for (int at = first < 0 ? 0 : (first / GRID + 1) * GRID; at <= max - GRID; at += GRID) list.add(at);
+        if (max > list.get(list.size() - 1)) list.add(max);
         return list.stream().mapToInt(Integer::intValue).toArray();
     }
 
-    private static int nearestStop(int value) {
-        int best = STOPS[0];
-        for (int stop : STOPS) if (Math.abs(stop - value) < Math.abs(best - value)) best = stop;
+    private static int nearestStop(int value, int[] stops) {
+        int best = stops[0];
+        for (int stop : stops) if (Math.abs(stop - value) < Math.abs(best - value)) best = stop;
         return best;
     }
 
     /** The next place the hoop can sit from {@code value} in direction {@code direction} (-1, 0 or 1). */
-    private static int nextStop(int value, int direction) {
+    private static int nextStop(int value, int direction, int[] stops) {
         if (direction > 0) {
-            for (int stop : STOPS) if (stop > value) return stop;
-            return MAX_SCROLL;
+            for (int stop : stops) if (stop > value) return stop;
+            return stops[stops.length - 1];
         }
         if (direction < 0) {
-            for (int i = STOPS.length - 1; i >= 0; i--) if (STOPS[i] < value) return STOPS[i];
-            return 0;
+            for (int i = stops.length - 1; i >= 0; i--) if (stops[i] < value) return stops[i];
+            return stops[0];
         }
         return value;
     }
 
     /** Opens the screen for the hoop the player holds in that hand. */
-    public static void open(InteractionHand hand, boolean round) {
+    public static void open(InteractionHand hand) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player == null) return;
-        StitchPattern pattern = minecraft.player.getItemInHand(hand).get(ModComponents.PATTERN.get());
-        minecraft.gui.setScreen(new HoopScreen(hand, round, pattern == null ? StitchPattern.EMPTY : pattern));
+        ItemStack stack = minecraft.player.getItemInHand(hand);
+        StitchPattern pattern = stack.get(ModComponents.PATTERN.get());
+        minecraft.gui.setScreen(new HoopScreen(hand, ModComponents.isRound(stack), pattern == null ? StitchPattern.EMPTY : pattern));
     }
 
-    private static int clampScroll(int value) {
-        return Math.max(0, Math.min(MAX_SCROLL, value));
+    private int clampX(int value) {
+        return Math.max(0, Math.min(SIZE - view, value));
+    }
+
+    private int clampY(int value) {
+        return Math.max(-HEADER, Math.min(SIZE - view, value));
     }
 
     /** Puts the piece's own colours in the recent list (a variegated thread once, not shade by shade). */
@@ -255,15 +270,39 @@ public class HoopScreen extends Screen {
         int around = 2 * (HOOP + ARROW);
         int roomHigh = bottom - TOP - around;
         int roomWide = this.width / 2 - around - MARGIN;
-        texel = Math.max(1, Math.min(roomHigh, roomWide) * guiScale / StitchRaster.VIEW_PIXELS);
+        // the hoop's square: the size that shows 64 cells with every cloth pixel a whole number of screen pixels
+        int baseTexel = Math.max(1, Math.min(roomHigh, roomWide) * guiScale / (PatternDraft.VIEW * StitchRaster.CELL));
+        areaPx = PatternDraft.VIEW * StitchRaster.CELL * baseTexel;
+        // zooming changes the size of a cloth pixel by one screen pixel a step, so the hoop shows more or fewer cells
+        int maxTexel = Math.max(1, areaPx / (MIN_VIEW * StitchRaster.CELL));
+        texel = Math.max(1, Math.min(maxTexel, baseTexel + zoom));
+        zoom = texel - baseTexel;
         cellPx = StitchRaster.CELL * texel;
-        clothPx = StitchRaster.VIEW_PIXELS * texel;
+        int oldView = view;
+        view = Math.min(SIZE, areaPx / cellPx);
+        clothPx = view * cellPx;
+        areaSize = (areaPx + guiScale - 1) / guiScale;
+        areaX = MARGIN + ARROW + HOOP;
+        areaY = TOP + ARROW + HOOP + Math.max(0, (roomHigh - areaSize) / 2);
+        originPxX = areaX * guiScale + (areaPx - clothPx) / 2;
+        originPxY = areaY * guiScale + (areaPx - clothPx) / 2;
+        clothX = originPxX / guiScale;
+        clothY = originPxY / guiScale;
         clothSize = (clothPx + guiScale - 1) / guiScale;
-        clothX = MARGIN + ARROW + HOOP;
-        clothY = TOP + ARROW + HOOP + Math.max(0, (roomHigh - clothSize) / 2);
-        originPxX = clothX * guiScale;
-        originPxY = clothY * guiScale;
-        panelX = clothX + clothSize + HOOP + ARROW + 6;
+        stopsX = stops(0, SIZE - view);
+        stopsY = stops(-HEADER, SIZE - view);
+        // keep the same middle when the zoom changes (or start over the stitching)
+        int middleX = placed ? viewX + oldView / 2 : startX, middleY = placed ? Math.max(0, viewY + oldView / 2) : startY;
+        if (!placed || oldView != view) {
+            viewX = nearestStop(middleX - view / 2, stopsX);
+            viewY = nearestStop(middleY - view / 2, stopsY);
+            // starting out, keep the numbered strip for when it is asked for
+            if (!placed && viewY < 0 && stopsY.length > 1) viewY = stopsY[1];
+            viewSlideX = viewSlideY = stitchSlideX = stitchSlideY = 0;
+            clothDirty = true;
+        }
+        placed = true;
+        panelX = areaX + areaSize + HOOP + ARROW + 6;
         panelWidth = Math.max(60, this.width - panelX - MARGIN);
 
         // top row: name and the buttons that act on the whole piece
@@ -285,11 +324,17 @@ public class HoopScreen extends Screen {
         mapY = 3;
 
         // an arrow on each side of the hoop: moves the hoop a grid square, or with Shift moves the stitches
-        int midX = clothX + clothSize / 2, midY = clothY + clothSize / 2;
-        scrollButton("<", clothX - HOOP - ARROW, midY - 10, ARROW - 2, 20, -1, 0);
-        scrollButton(">", clothX + clothSize + HOOP + 2, midY - 10, ARROW - 2, 20, 1, 0);
-        scrollButton("^", midX - 10, clothY - HOOP - ARROW, 20, ARROW - 2, 0, -1);
-        scrollButton("v", midX - 10, clothY + clothSize + HOOP + 2, 20, ARROW - 2, 0, 1);
+        int midX = areaX + areaSize / 2, midY = areaY + areaSize / 2;
+        scrollButton("<", areaX - HOOP - ARROW, midY - 10, ARROW - 2, 20, -1, 0);
+        scrollButton(">", areaX + areaSize + HOOP + 2, midY - 10, ARROW - 2, 20, 1, 0);
+        scrollButton("^", midX - 10, areaY - HOOP - ARROW, 20, ARROW - 2, 0, -1);
+        scrollButton("v", midX - 10, areaY + areaSize + HOOP + 2, 20, ARROW - 2, 0, 1);
+        // zoom out and in, either side of the top arrow
+        smallButton("-", midX - 24, areaY - HOOP - ARROW, 12, "zoom_out", () -> changeZoom(-1)).active = texel > 1;
+        smallButton("+", midX + 12, areaY - HOOP - ARROW, 12, "zoom_in", () -> changeZoom(1)).active = view > MIN_VIEW && texel < maxTexel;
+        // round or square hoop, under the bottom left of the hoop
+        smallButton(Component.translatable(round ? "gui.lillianscrossstitch.hoop.shape.round" : "gui.lillianscrossstitch.hoop.shape.square").getString(),
+                areaX - HOOP, areaY + areaSize + HOOP + 2, 48, "shape", this::toggleShape);
 
         // colour box
         int boxWidth = Math.min(84, panelWidth - 22);
@@ -361,6 +406,25 @@ public class HoopScreen extends Screen {
         return x + width + 2;
     }
 
+    private Button smallButton(String label, int x, int y, int width, String key, Runnable action) {
+        return this.addRenderableWidget(Button.builder(Component.literal(label), _ -> action.run())
+                .bounds(x, y, width, ARROW - 2)
+                .tooltip(Tooltip.create(Component.translatable("gui.lillianscrossstitch.hoop." + key + ".tooltip")))
+                .build());
+    }
+
+    /** One step closer (+1) or further away (-1): each cloth pixel one screen pixel bigger or smaller. */
+    void changeZoom(int direction) {
+        zoom += direction;
+        this.rebuildWidgets();
+    }
+
+    void toggleShape() {
+        round = !round;
+        clothDirty = true;
+        this.rebuildWidgets();
+    }
+
     private void scrollButton(String label, int x, int y, int width, int height, int dx, int dy) {
         this.addRenderableWidget(Button.builder(Component.literal(label), _ -> {
             if (this.minecraft.hasShiftDown()) moveStitches(dx, dy);
@@ -370,12 +434,12 @@ public class HoopScreen extends Screen {
 
     /** Moves the hoop one grid square in a direction (each of dx, dy is -1, 0 or 1). */
     void step(int dx, int dy) {
-        moveViewTo(nextStop(viewX, dx), nextStop(viewY, dy));
+        moveViewTo(nextStop(viewX, dx, stopsX), nextStop(viewY, dy, stopsY));
     }
 
     private void moveViewTo(int x, int y) {
-        x = clampScroll(x);
-        y = clampScroll(y);
+        x = clampX(x);
+        y = clampY(y);
         if (x == viewX && y == viewY) return;
         // the cloth slides from where it was to where it is now
         viewSlideX = limitSlide(viewSlideX + (x - viewX) * StitchRaster.CELL);
@@ -430,8 +494,17 @@ public class HoopScreen extends Screen {
     }
 
     private void ensureTextures() {
+        int width = view * StitchRaster.CELL;
+        if (clothTexture != null && pixels.length != width * width) {
+            this.minecraft.getTextureManager().release(CLOTH_TEXTURE);
+            clothTexture = null;
+        }
         if (clothTexture == null) {
-            clothTexture = new DynamicTexture(() -> "Cross stitch hoop cloth", StitchRaster.VIEW_PIXELS, StitchRaster.VIEW_PIXELS, false);
+            // sized for what the hoop shows at this zoom
+            pixels = new int[width * width];
+            int slide = (view + 2 * SLIDE_MARGIN) * StitchRaster.CELL;
+            slidePixels = new int[slide * slide];
+            clothTexture = new DynamicTexture(() -> "Cross stitch hoop cloth", width, width, false);
             this.minecraft.getTextureManager().register(CLOTH_TEXTURE, clothTexture);
             clothDirty = true;
         }
@@ -478,7 +551,7 @@ public class HoopScreen extends Screen {
             if (sliding()) {
                 drawSlidingCloth(now, twinkle);
             } else if (clothDirty || animating || twinkle != lastTwinkle) {
-                animating = StitchRaster.draw(draft, pixels, viewX, viewY, VIEW, round, stitchedAt, now, twinkle);
+                animating = StitchRaster.draw(draft, pixels, viewX, viewY, view, round, stitchedAt, now, twinkle);
                 uploadCloth();
                 clothDirty = false;
                 lastTwinkle = twinkle;
@@ -493,6 +566,7 @@ public class HoopScreen extends Screen {
         drawHoop(graphics);
         graphics.blit(CLOTH_TEXTURE, originPxX, originPxY, originPxX + clothPx, originPxY + clothPx, 0F, 1F, 0F, 1F);
         drawGuides(graphics);
+        drawNumbers(graphics);
         // the exact mouse position: the whole-number one the screen is handed is too coarse for small cells
         double exactX = this.minecraft.mouseHandler.getScaledXPos(this.minecraft.getWindow()) * guiScale;
         double exactY = this.minecraft.mouseHandler.getScaledYPos(this.minecraft.getWindow()) * guiScale;
@@ -537,7 +611,7 @@ public class HoopScreen extends Screen {
     private void drawSlidingCloth(long now, int twinkle) {
         boolean redraw = clothDirty || animating || twinkle != lastTwinkle;
         if (redraw) {
-            animating = StitchRaster.draw(draft, slidePixels, viewX - SLIDE_MARGIN, viewY - SLIDE_MARGIN, SLIDE_CELLS, false, stitchedAt, now, twinkle);
+            animating = StitchRaster.draw(draft, slidePixels, viewX - SLIDE_MARGIN, viewY - SLIDE_MARGIN, view + 2 * SLIDE_MARGIN, false, stitchedAt, now, twinkle);
             clothDirty = false;
             lastTwinkle = twinkle;
         }
@@ -545,12 +619,12 @@ public class HoopScreen extends Screen {
         if (!redraw && offsetX == drawnSlideX && offsetY == drawnSlideY) return;
         drawnSlideX = offsetX;
         drawnSlideY = offsetY;
-        int width = StitchRaster.VIEW_PIXELS, from = SLIDE_CELLS * StitchRaster.CELL, margin = SLIDE_MARGIN * StitchRaster.CELL;
+        int width = view * StitchRaster.CELL, from = (view + 2 * SLIDE_MARGIN) * StitchRaster.CELL, margin = SLIDE_MARGIN * StitchRaster.CELL;
         for (int y = 0; y < width; y++) {
             int sy = Math.max(0, Math.min(from - 1, y - offsetY + margin));
             for (int x = 0; x < width; x++) {
                 // a round hoop still shows only its circle; the cloth moves under it
-                if (round && !StitchRaster.insideRound(x / StitchRaster.CELL, y / StitchRaster.CELL)) {
+                if (round && !StitchRaster.insideRound(x / StitchRaster.CELL, y / StitchRaster.CELL, view)) {
                     pixels[y * width + x] = 0;
                     continue;
                 }
@@ -578,33 +652,68 @@ public class HoopScreen extends Screen {
     }
 
     /**
-     * The heavier lines every ten cells that charts have, so cells are easy to count. They belong to
-     * the cloth (they move with it when the hoop scrolls) and are one cloth pixel wide, like the weave.
+     * The heavier lines every ten cells that charts have, so cells are easy to count, counted from the
+     * cloth's top left corner. They belong to the cloth (they move with it when the hoop scrolls) and
+     * are one cloth pixel wide, like the weave. The cloth's top edge gets a darker line when the strip
+     * above it shows.
      */
     private void drawGuides(GuiGraphicsExtractor graphics) {
         // while the hoop slides the lines slide with the cloth (by whole cloth pixels)
         int slideX = (int) Math.round(viewSlideX) * texel, slideY = (int) Math.round(viewSlideY) * texel;
-        for (int i = 4; i < SIZE; i += GRID) {   // 4, 14 ... 64 ... 124: one runs through the middle of the cloth
-            int color = i == SIZE / 2 ? 0x60000000 : 0x30000000;
+        int clothTop = Math.max(0, -viewY * cellPx + slideY);
+        for (int i = 0; i < SIZE; i += GRID) {
             int offsetX = (i - viewX) * cellPx + slideX, offsetY = (i - viewY) * cellPx + slideY;
-            if (offsetX > 0 && offsetX < clothPx) {
+            if (i > 0 && offsetX > 0 && offsetX < clothPx) {
                 int reach = reach(offsetX);
                 int px = originPxX + offsetX;
-                graphics.fill(px, originPxY + (32 - reach) * cellPx, px + texel, originPxY + (32 + reach) * cellPx, color);
+                int top = Math.max(clothTop, (view / 2 - reach) * cellPx);
+                int bottom = (view / 2 + reach) * cellPx;
+                if (bottom > top) graphics.fill(px, originPxY + top, px + texel, originPxY + bottom, 0x30000000);
             }
-            if (offsetY > 0 && offsetY < clothPx) {
+            if (offsetY >= 0 && offsetY < clothPx && (i > 0 || viewY < 0)) {
                 int reach = reach(offsetY);
                 int py = originPxY + offsetY;
-                graphics.fill(originPxX + (32 - reach) * cellPx, py, originPxX + (32 + reach) * cellPx, py + texel, color);
+                graphics.fill(originPxX + (view / 2 - reach) * cellPx, py, originPxX + (view / 2 + reach) * cellPx, py + texel, i == 0 ? 0x80000000 : 0x30000000);
             }
         }
     }
 
     /** How many cells either side of the middle a guide line at this distance across the view reaches (a round hoop cuts them short). */
     private int reach(int offsetPx) {
-        if (!round) return VIEW / 2;
-        double column = (double) offsetPx / cellPx - VIEW / 2.0;
-        return (int) Math.sqrt(Math.max(0, VIEW / 2.0 * (VIEW / 2.0) - column * column));
+        if (!round) return view / 2;
+        double column = (double) offsetPx / cellPx - view / 2.0;
+        return (int) Math.sqrt(Math.max(0, view / 2.0 * (view / 2.0) - column * column));
+    }
+
+    /**
+     * Scrolled all the way up, the strip above the cloth shows the number of each grid line: how
+     * many stitches it is from the cloth's left edge, like the numbers along the top of a chart.
+     * When the lines are too close together for every number, only every second (or fifth...) gets one.
+     */
+    private void drawNumbers(GuiGraphicsExtractor graphics) {
+        int slideX = (int) Math.round(viewSlideX) * texel, slideY = (int) Math.round(viewSlideY) * texel;
+        int stripBottom = -viewY * cellPx + slideY;
+        if (stripBottom <= 0) return;
+        int stripTop = Math.max(0, (-HEADER - viewY) * cellPx + slideY);
+        // the numbers are drawn at the screen's usual size, so undo the pixel scale for them
+        graphics.pose().pushMatrix();
+        graphics.pose().scale(guiScale, guiScale);
+        int gap = Math.max(1, (GRID * cellPx) / guiScale);
+        int every = 1;
+        int widest = this.font.width(String.valueOf(SIZE - SIZE % GRID)) + 4;
+        while (every * gap < widest) every = every < 2 ? 2 : every < 5 ? 5 : every * 2;
+        int textY = (originPxY + (stripTop + stripBottom) / 2) / guiScale - 4;
+        double radius = clothPx / 2.0;
+        for (int i = GRID * every; i < SIZE; i += GRID * every) {
+            int offsetX = (i - viewX) * cellPx + slideX;
+            if (offsetX <= 0 || offsetX >= clothPx) continue;
+            if (round) {
+                double dx = offsetX - radius, dy = (stripTop + stripBottom) / 2.0 - radius;
+                if (dx * dx + dy * dy > (radius - 6 * texel) * (radius - 6 * texel)) continue;
+            }
+            graphics.centeredText(this.font, String.valueOf(i), (originPxX + offsetX) / guiScale, textY, 0xFF5A4630);
+        }
+        graphics.pose().popMatrix();
     }
 
     /** Mouse position here is in screen pixels. */
@@ -644,8 +753,9 @@ public class HoopScreen extends Screen {
             graphics.fill(mapX + bounds[0] * MAP / SIZE, mapY + bounds[1] * MAP / SIZE,
                     mapX + Math.max(bounds[0] * MAP / SIZE + 1, bounds[2] * MAP / SIZE), mapY + Math.max(bounds[1] * MAP / SIZE + 1, bounds[3] * MAP / SIZE), 0xFFB05060);
         }
-        int x = mapX + viewX * MAP / SIZE, y = mapY + viewY * MAP / SIZE, size = VIEW * MAP / SIZE;
-        graphics.outline(x, y, size, size, 0xFF000000);
+        int x = mapX + viewX * MAP / SIZE, top = mapY + Math.max(0, viewY) * MAP / SIZE;
+        int size = Math.max(2, view * MAP / SIZE), bottom = mapY + Math.min(SIZE, viewY + view) * MAP / SIZE;
+        graphics.outline(x, top, size, Math.max(2, bottom - top), 0xFF000000);
     }
 
     private void drawColorPanel(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean variegated) {
@@ -736,18 +846,19 @@ public class HoopScreen extends Screen {
     }
 
     private int corner(double offsetPx) {
-        return Math.max(0, Math.min(VIEW, (int) Math.round(offsetPx / cellPx)));
+        return Math.max(0, Math.min(view, (int) Math.round(offsetPx / cellPx)));
     }
 
     /** True for a cell (of the whole cloth) that is inside the hoop right now. */
     private boolean showing(int cellX, int cellY) {
         int column = cellX - viewX, row = cellY - viewY;
-        return column >= 0 && row >= 0 && column < VIEW && row < VIEW && (!round || StitchRaster.insideRound(column, row));
+        return PatternDraft.inside(cellX, cellY) && column >= 0 && row >= 0 && column < view && row < view
+                && (!round || StitchRaster.insideRound(column, row, view));
     }
 
     private void moveMapTo(double mouseX, double mouseY) {
-        int x = nearestStop((int) Math.round((mouseX - mapX) * SIZE / MAP - VIEW / 2.0));
-        int y = nearestStop((int) Math.round((mouseY - mapY) * SIZE / MAP - VIEW / 2.0));
+        int x = nearestStop((int) Math.round((mouseX - mapX) * SIZE / MAP - view / 2.0), stopsX);
+        int y = nearestStop((int) Math.round((mouseY - mapY) * SIZE / MAP - view / 2.0), stopsY);
         moveViewTo(x, y);
     }
 
@@ -849,7 +960,8 @@ public class HoopScreen extends Screen {
         draggingMap = false;
         if (lineStartX >= 0) {
             int endX = corner(event.x() * guiScale - originPxX) + viewX, endY = corner(event.y() * guiScale - originPxY) + viewY;
-            if (endX != lineStartX || endY != lineStartY) addLine(lineStartX, lineStartY, endX, endY);
+            // a line can't start or end in the numbered strip above the cloth
+            if (endX != lineStartX || endY != lineStartY) addLine(lineStartX, Math.max(0, lineStartY), endX, Math.max(0, endY));
             lineStartX = -1;
         }
         return super.mouseReleased(event);
@@ -1086,7 +1198,7 @@ public class HoopScreen extends Screen {
         }
         if (takeOff) takenOff = true;
         try {
-            ClientPacketDistributor.sendToServer(new SaveHoopPayload(hand == InteractionHand.MAIN_HAND, pattern, takeOff));
+            ClientPacketDistributor.sendToServer(new SaveHoopPayload(hand == InteractionHand.MAIN_HAND, pattern, round, takeOff));
         } catch (RuntimeException ignored) {
             // the connection is going away; the hoop keeps what was last sent
         }

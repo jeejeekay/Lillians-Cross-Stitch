@@ -2,7 +2,6 @@ package net.igobyjake.lillianscrossstitch.item;
 
 import java.util.function.Consumer;
 import net.igobyjake.lillianscrossstitch.ModComponents;
-import net.igobyjake.lillianscrossstitch.block.FramedCrossStitchBlock;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -26,7 +25,7 @@ public class FramedCrossStitchItem extends BlockItem {
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
         if (!player.getItemInHand(hand).has(ModComponents.PATTERN.get())) return InteractionResult.PASS;
         if (level.isClientSide()) {
-            CrossStitchItem.openDisplayScreen.accept(hand, this.getBlock() instanceof FramedCrossStitchBlock block && block.isRound());
+            CrossStitchItem.openDisplayScreen.accept(hand);
         }
         return InteractionResult.SUCCESS;
     }

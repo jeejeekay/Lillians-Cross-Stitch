@@ -21,12 +21,13 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * Sent by the stitching screen: "this is what the cloth on the hoop in my hand looks like now".
  * With {@code takeOff} the cloth also comes off the hoop as a finished cross stitch.
  */
-public record SaveHoopPayload(boolean mainHand, StitchPattern pattern, boolean takeOff) implements CustomPacketPayload {
+public record SaveHoopPayload(boolean mainHand, StitchPattern pattern, boolean round, boolean takeOff) implements CustomPacketPayload {
     public static final CustomPacketPayload.Type<SaveHoopPayload> TYPE = new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(LilliansCrossStitch.MOD_ID, "save_hoop"));
 
     public static final StreamCodec<ByteBuf, SaveHoopPayload> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.BOOL, SaveHoopPayload::mainHand,
             StitchPattern.STREAM_CODEC, SaveHoopPayload::pattern,
+            ByteBufCodecs.BOOL, SaveHoopPayload::round,
             ByteBufCodecs.BOOL, SaveHoopPayload::takeOff,
             SaveHoopPayload::new);
 
@@ -42,13 +43,15 @@ public record SaveHoopPayload(boolean mainHand, StitchPattern pattern, boolean t
         // Only a hoop that already has its cloth can be stitched on (the paper was paid when it was first used).
         if (!(hoop.getItem() instanceof HoopItem) || !hoop.has(ModComponents.PATTERN.get())) return;
 
+        ModComponents.setRound(hoop, payload.round());
         if (!payload.takeOff()) {
             hoop.set(ModComponents.PATTERN.get(), payload.pattern());
             return;
         }
         hoop.remove(ModComponents.PATTERN.get());
-        // A cloth nobody stitched on is still just paper.
+        // A cloth nobody stitched on is still just paper. A finished piece starts out the shape of its hoop.
         ItemStack result = payload.pattern().isBlank() ? new ItemStack(Items.PAPER) : CrossStitchItem.create(payload.pattern());
+        if (!payload.pattern().isBlank()) ModComponents.setRound(result, payload.round());
         if (!player.addItem(result)) player.drop(result, false, Prediction.SERVER_ONLY);
     }
 }

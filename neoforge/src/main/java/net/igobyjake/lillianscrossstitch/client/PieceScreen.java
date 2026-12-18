@@ -32,7 +32,7 @@ public class PieceScreen extends Screen {
     private static final int PANEL = 150;
 
     private final InteractionHand hand;
-    private final boolean round;
+    private boolean round;
     private final PatternDraft draft;
     private DisplaySettings display;
     private boolean previewStale = true;
@@ -48,13 +48,13 @@ public class PieceScreen extends Screen {
     }
 
     /** Opens the screen for the finished piece the player holds in that hand. */
-    public static void open(InteractionHand hand, boolean round) {
+    public static void open(InteractionHand hand) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player == null) return;
         ItemStack stack = minecraft.player.getItemInHand(hand);
         StitchPattern pattern = stack.get(ModComponents.PATTERN.get());
         if (pattern == null) return;
-        minecraft.gui.setScreen(new PieceScreen(hand, round, pattern, stack.getOrDefault(ModComponents.DISPLAY.get(), DisplaySettings.DEFAULT)));
+        minecraft.gui.setScreen(new PieceScreen(hand, ModComponents.isRound(stack), pattern, stack.getOrDefault(ModComponents.DISPLAY.get(), DisplaySettings.DEFAULT)));
     }
 
     private void change(DisplaySettings changed) {
@@ -66,6 +66,12 @@ public class PieceScreen extends Screen {
     @Override
     protected void init() {
         int x = this.width - PANEL - 8, y = 30;
+        // the frame's shape
+        this.addRenderableWidget(Button.builder(Component.translatable(round ? "gui.lillianscrossstitch.piece.shape.round" : "gui.lillianscrossstitch.piece.shape.square"), _ -> {
+            round = !round;
+            change(display);
+        }).bounds(x, y, PANEL, 20).tooltip(Tooltip.create(Component.translatable("gui.lillianscrossstitch.piece.shape.tooltip"))).build());
+        y += 26;
         // stitch size: smaller stitches (a smaller piece) or bigger
         this.addRenderableWidget(Button.builder(Component.literal("-"), _ -> change(display.smaller())).bounds(x, y, 20, 20)
                 .tooltip(Tooltip.create(Component.translatable("gui.lillianscrossstitch.piece.smaller.tooltip"))).build()).active = display.canShrink();
@@ -89,7 +95,7 @@ public class PieceScreen extends Screen {
         int bottom = this.height - 28;
         this.addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, _ -> {
             if (this.minecraft.getConnection() != null) {
-                ClientPacketDistributor.sendToServer(new SetDisplayPayload(hand == InteractionHand.MAIN_HAND, display));
+                ClientPacketDistributor.sendToServer(new SetDisplayPayload(hand == InteractionHand.MAIN_HAND, display, round));
             }
             this.onClose();
         }).bounds(x, bottom, PANEL / 2 - 2, 20).build());
@@ -117,12 +123,12 @@ public class PieceScreen extends Screen {
         if (hasPreview) graphics.blit(PREVIEW, left, top, left + w, top + h, 0F, 1F, 0F, 1F);
 
         int x = this.width - PANEL - 8;
-        graphics.centeredText(this.font, Component.translatable("gui.lillianscrossstitch.piece.size", Math.round(display.stitchesPerBlock())), x + PANEL / 2, 36, 0xFFFFFFFF);
-        graphics.centeredText(this.font, Component.translatable("gui.lillianscrossstitch.piece.margin", display.margin()), x + PANEL / 2, 62, 0xFFFFFFFF);
-        graphics.centeredText(this.font, Component.translatable("gui.lillianscrossstitch.piece.move"), x + PANEL / 2, 80, 0xFFD0D0D0);
-        float blocksPerPixel = display.scaleFactor() / StitchRaster.PIXELS;
+        graphics.centeredText(this.font, Component.translatable("gui.lillianscrossstitch.piece.size", Math.round(display.stitchesPerBlock())), x + PANEL / 2, 62, 0xFFFFFFFF);
+        graphics.centeredText(this.font, Component.translatable("gui.lillianscrossstitch.piece.margin", display.margin()), x + PANEL / 2, 88, 0xFFFFFFFF);
+        graphics.centeredText(this.font, Component.translatable("gui.lillianscrossstitch.piece.move"), x + PANEL / 2, 106, 0xFFD0D0D0);
+        float blocksPerPixel = display.scaleFactor() / StitchRaster.PIXELS_PER_BLOCK;
         String size = String.format("%.2f x %.2f", previewWidth * blocksPerPixel, previewHeight * blocksPerPixel);
-        graphics.centeredText(this.font, Component.translatable("gui.lillianscrossstitch.piece.blocks", size), x + PANEL / 2, 186, 0xFFD0D0D0);
+        graphics.centeredText(this.font, Component.translatable("gui.lillianscrossstitch.piece.blocks", size), x + PANEL / 2, 212, 0xFFD0D0D0);
     }
 
     @Override

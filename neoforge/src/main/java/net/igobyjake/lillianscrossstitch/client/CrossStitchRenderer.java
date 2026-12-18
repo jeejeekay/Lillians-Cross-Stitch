@@ -62,7 +62,7 @@ public class CrossStitchRenderer implements BlockEntityRenderer<CrossStitchBlock
     public void extractRenderState(CrossStitchBlockEntity blockEntity, State state, float partialTicks, Vec3 cameraPosition, ModelFeatureRenderer.@Nullable CrumblingOverlay breakProgress) {
         BlockEntityRenderer.super.extractRenderState(blockEntity, state, partialTicks, cameraPosition, breakProgress);
         BlockState block = blockEntity.getBlockState();
-        state.round = block.getBlock() instanceof FramedCrossStitchBlock framed && framed.isRound();
+        state.round = blockEntity.isRound();
         state.standing = block.getValue(FramedCrossStitchBlock.STANDING);
         state.yaw = block.getValue(FramedCrossStitchBlock.ROTATION) * 22.5F;
         PatternTextures.Piece piece = PatternTextures.get(blockEntity.getPattern(), state.round, blockEntity.getDisplay());
@@ -173,8 +173,11 @@ public class CrossStitchRenderer implements BlockEntityRenderer<CrossStitchBlock
             return;
         }
         float radius = w / 2F, midY = h / 2F;
-        // the round frame's band in the texture: the outside of the ring at the front, its inside at the back
-        float outR = 0.5F - edge.frameU / (2 * StitchRaster.FRAME), inR = 0.5F - edge.frameU + edge.frameU / (2 * StitchRaster.FRAME);
+        // The round frame's band in the texture: the outside of the ring at the front, its inside at the
+        // back. Read a pixel and a half in from the very edge: right at the edge, between the axes, the
+        // pixels are see-through corners of the square picture, which left holes in the edge.
+        float texelUV = edge.frameU / StitchRaster.FRAME;
+        float outR = 0.5F - 1.5F * texelUV, inR = 0.5F - (StitchRaster.FRAME - 0.5F) * texelUV;
         for (int i = 0; i < ROUND_SIDES; i++) {
             double a0 = 2 * Math.PI * i / ROUND_SIDES, a1 = 2 * Math.PI * (i + 1) / ROUND_SIDES, am = (a0 + a1) / 2;
             float c0 = (float) Math.cos(a0), s0 = (float) Math.sin(a0), c1 = (float) Math.cos(a1), s1 = (float) Math.sin(a1);

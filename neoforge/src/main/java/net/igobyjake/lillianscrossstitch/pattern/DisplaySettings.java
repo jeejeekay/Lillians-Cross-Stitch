@@ -29,7 +29,7 @@ public record DisplaySettings(int scale, int margin, int dx, int dy) {
 
     /** Stitches to one block at this size. */
     public float stitchesPerBlock() {
-        return PatternDraft.SIZE / scaleFactor();
+        return StitchRaster.STITCHES_PER_BLOCK / scaleFactor();
     }
 
     private int orderOf() {

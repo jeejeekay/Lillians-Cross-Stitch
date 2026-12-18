@@ -9,9 +9,9 @@ import java.util.List;
  * {@link StitchPattern} is the frozen copy that gets stored on items and blocks.
  */
 public final class PatternDraft {
-    /** The cloth is always this many cells wide and tall: one block of wall at the normal stitch size. */
-    public static final int SIZE = 128;
-    /** The hoop shows this many cells of the cloth at a time (a quarter of it). */
+    /** The cloth is always this many cells wide and tall: one block at the smallest stitch size, two at the normal one. */
+    public static final int SIZE = 256;
+    /** The hoop shows this many cells of the cloth at a time before any zooming. */
     public static final int VIEW = 64;
     public static final int CELLS = SIZE * SIZE;
     /** Cells hold a palette index + 1 in one byte, 0 meaning "no stitch". */

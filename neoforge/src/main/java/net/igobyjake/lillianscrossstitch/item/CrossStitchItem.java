@@ -1,6 +1,5 @@
 package net.igobyjake.lillianscrossstitch.item;
 
-import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import net.igobyjake.lillianscrossstitch.ModComponents;
 import net.igobyjake.lillianscrossstitch.pattern.StitchPattern;
@@ -17,8 +16,8 @@ import net.minecraft.world.level.Level;
 
 /** A finished piece taken off the hoop: paper with a pattern on it, ready to be copied or framed. */
 public class CrossStitchItem extends Item {
-    /** Set by the client half of the mod: opens the "how should this be framed" screen. (hand, round frame?) */
-    public static BiConsumer<InteractionHand, Boolean> openDisplayScreen = (hand, round) -> {};
+    /** Set by the client half of the mod: opens the "how should this be framed" screen for the piece in that hand. */
+    public static Consumer<InteractionHand> openDisplayScreen = hand -> {};
 
     public CrossStitchItem(Item.Properties properties) {
         super(properties);
@@ -28,7 +27,7 @@ public class CrossStitchItem extends Item {
     @Override
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
         if (!player.getItemInHand(hand).has(ModComponents.PATTERN.get())) return InteractionResult.PASS;
-        if (level.isClientSide()) openDisplayScreen.accept(hand, false);
+        if (level.isClientSide()) openDisplayScreen.accept(hand);
         return InteractionResult.SUCCESS;
     }
 

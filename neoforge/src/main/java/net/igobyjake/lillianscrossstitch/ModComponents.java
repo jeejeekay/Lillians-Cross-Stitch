@@ -36,5 +36,23 @@ public final class ModComponents {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<DisplaySettings>> DISPLAY = COMPONENTS.registerComponentType("display",
             builder -> builder.persistent(DISPLAY_CODEC).networkSynchronized(DISPLAY_STREAM_CODEC));
 
+    /**
+     * Round rather than square: on a hoop, the hoop's shape; on a finished or framed piece, the
+     * frame's. Missing means square (the default).
+     */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> ROUND = COMPONENTS.registerComponentType("round",
+            builder -> builder.persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL));
+
+    /** True when a hoop or piece is round. */
+    public static boolean isRound(net.minecraft.world.item.ItemStack stack) {
+        return stack.getOrDefault(ROUND.get(), false);
+    }
+
+    /** Sets a hoop's or piece's shape; square is stored as nothing, so square ones still stack together. */
+    public static void setRound(net.minecraft.world.item.ItemStack stack, boolean round) {
+        if (round) stack.set(ROUND.get(), true);
+        else stack.remove(ROUND.get());
+    }
+
     private ModComponents() {}
 }

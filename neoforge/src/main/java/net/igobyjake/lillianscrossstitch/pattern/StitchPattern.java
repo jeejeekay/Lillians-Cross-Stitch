@@ -15,10 +15,13 @@ import net.minecraft.network.codec.StreamCodec;
  * with the same contents are equal, so identical copies stack and share one texture.
  */
 public final class StitchPattern {
-    /** Packed patterns are a few hundred bytes to about 20 KB. Anything bigger than this is refused. */
-    public static final int MAX_PACKED = 60000;
-    /** A pattern is sent to the server in one packet, which has a hard size limit. */
-    public static final int MAX_SENDABLE = 30000;
+    /**
+     * Packed patterns are a few hundred bytes to a few tens of KB (the worst, every cell a different
+     * colour in no order, is about 80 KB). Anything bigger than this is refused.
+     */
+    public static final int MAX_PACKED = 262144;
+    /** The most the hoop screen sends to the server (NeoForge splits big packets, so this is just a sanity limit). */
+    public static final int MAX_SENDABLE = MAX_PACKED;
 
     public static final StitchPattern EMPTY = fromDraft(new PatternDraft());
 
