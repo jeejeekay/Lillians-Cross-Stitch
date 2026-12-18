@@ -575,7 +575,7 @@ public final class SelfTest {
                     log("after the frame button round " + field.get(mc.gui.screen()));
                     press(mc.gui.screen(), "Done");
                 } else {
-                    ClientPacketDistributor.sendToServer(new SetDisplayPayload(true, new DisplaySettings(1, 1, 0, 0)));
+                    ClientPacketDistributor.sendToServer(new SetDisplayPayload(true, new DisplaySettings(1, 1, 0, 0), false));
                 }
                 wait = 20;
                 stage = 22;
