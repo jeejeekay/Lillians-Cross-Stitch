@@ -294,8 +294,9 @@ public class HoopScreen extends Screen {
         // keep the same middle when the zoom changes (or start over the stitching)
         int middleX = placed ? viewX + oldView / 2 : startX, middleY = placed ? Math.max(0, viewY + oldView / 2) : startY;
         if (!placed || oldView != view) {
+            boolean atNumbers = placed && viewY < 0;
             viewX = nearestStop(middleX - view / 2, stopsX);
-            viewY = nearestStop(middleY - view / 2, stopsY);
+            viewY = atNumbers ? -HEADER : nearestStop(middleY - view / 2, stopsY);
             // starting out, keep the numbered strip for when it is asked for
             if (!placed && viewY < 0 && stopsY.length > 1) viewY = stopsY[1];
             viewSlideX = viewSlideY = stitchSlideX = stitchSlideY = 0;
@@ -584,8 +585,10 @@ public class HoopScreen extends Screen {
         }
         if (!status.isEmpty() && now < statusUntil) {
             String line = this.font.plainSubstrByWidth(status, Math.max(20, clothSize - 8));
-            graphics.fill(clothX, clothY, clothX + this.font.width(line) + 8, clothY + 13, 0xD0000000);
-            graphics.text(this.font, line, clothX + 4, clothY + 3, 0xFFFFE080);
+            // along the bottom of the hoop, out of the way of the grid numbers at the top
+            int y = clothY + clothSize - 13;
+            graphics.fill(clothX, y, clothX + this.font.width(line) + 8, y + 13, 0xD0000000);
+            graphics.text(this.font, line, clothX + 4, y + 3, 0xFFFFE080);
         }
         super.extractRenderState(graphics, mouseX, mouseY, partialTicks);
 
