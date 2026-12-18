@@ -5,12 +5,15 @@ Mod id `lillianscrossstitch`. This branch is the NeoForge 26.3 version; the proj
 
 ## How it plays
 
-1. Craft a hoop: the square **Minecraft Hoop** or the round **Classic Hoop**.
+1. Craft an **Embroidery Hoop**.
 2. Use it with paper in your inventory. One paper becomes the cloth and the stitching screen opens.
-3. Stitch. The cloth is 128x128 squares (one block of wall at the normal stitch size) and the hoop shows a
-   64x64 part of it. Move the hoop a grid square (10 stitches) at a time with the arrows on its four sides,
-   the arrow keys or the mouse wheel, or click the little map in the corner; the cloth slides over.
+3. Stitch. The cloth is 256x256 squares and the hoop shows part of it (64x64 to start with). Move the hoop
+   a grid square (10 stitches) at a time with the arrows on its four sides, the arrow keys or the mouse
+   wheel, or click the little map in the corner; the cloth slides over.
    **Hold Shift** with an arrow to move all the stitches a grid square instead, leaving the hoop where it is.
+   - **-** and **+** beside the top arrow zoom out and in.
+   - scroll all the way up to see the grid numbers along the top of the cloth.
+   - the **Square / Round** button under the hoop changes its shape (a round hoop only stitches inside its circle).
    - type a thread colour in the colour box: a DMC number (`310`), part of a name (`salmon`), or
      `#RRGGBB` for the closest thread. Enter takes the first match. Colours you used are kept under it.
    - **metallic** threads (DMC Light Effects, `E3821`, or type `metallic`) are shinier and twinkle.
@@ -25,8 +28,8 @@ Mod id `lillianscrossstitch`. This branch is the NeoForge 26.3 version; the proj
    file, the format other cross stitch programs read and write. **Load** (or dropping an `.oxs` file on
    the window) brings one back.
 6. **Take Off Hoop** gives you the finished **Cross Stitch**. Craft it with paper to make copies (like
-   copying a map), or with a square or round frame to get a framed piece.
-7. Use a finished or framed piece **in the air** to choose its framing: the stitch size (from 256 to 32 stitches
+   copying a map), or with a **Cross Stitch Frame** to get a framed piece.
+7. Use a finished or framed piece **in the air** to choose its framing: square or round, the stitch size (from 256 to 32 stitches
    to a block; 128 is normal), how much bare cloth shows around the stitching, and where
    the frame sits (moved a square at a time).
 8. Put a framed piece on the **side of any block** and it hangs there like a painting, half a pixel thick. Put it
