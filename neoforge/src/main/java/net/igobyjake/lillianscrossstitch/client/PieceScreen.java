@@ -82,13 +82,13 @@ public class PieceScreen extends Screen {
         this.addRenderableWidget(Button.builder(Component.literal("-"), _ -> change(display.withMargin(display.margin() - 1))).bounds(x, y, 20, 20).build()).active = display.margin() > 0;
         this.addRenderableWidget(Button.builder(Component.literal("+"), _ -> change(display.withMargin(display.margin() + 1))).bounds(x + PANEL - 20, y, 20, 20).build()).active = display.margin() < DisplaySettings.MAX_MARGIN;
         y += 34;
-        // moving the frame over the cloth
-        int mid = x + PANEL / 2 - 10;
-        this.addRenderableWidget(Button.builder(Component.literal("^"), _ -> change(display.moved(0, -1))).bounds(mid, y, 20, 20).build());
-        this.addRenderableWidget(Button.builder(Component.literal("<"), _ -> change(display.moved(-1, 0))).bounds(mid - 22, y + 22, 20, 20).build());
-        this.addRenderableWidget(Button.builder(Component.literal(">"), _ -> change(display.moved(1, 0))).bounds(mid + 22, y + 22, 20, 20).build());
-        this.addRenderableWidget(Button.builder(Component.literal("v"), _ -> change(display.moved(0, 1))).bounds(mid, y + 44, 20, 20).build());
-        y += 70;
+        // moving the frame over the cloth: one row of arrows
+        int left = x + PANEL / 2 - 43;
+        this.addRenderableWidget(Button.builder(Component.literal("<"), _ -> change(display.moved(-1, 0))).bounds(left, y, 20, 20).build());
+        this.addRenderableWidget(Button.builder(Component.literal("^"), _ -> change(display.moved(0, -1))).bounds(left + 22, y, 20, 20).build());
+        this.addRenderableWidget(Button.builder(Component.literal("v"), _ -> change(display.moved(0, 1))).bounds(left + 44, y, 20, 20).build());
+        this.addRenderableWidget(Button.builder(Component.literal(">"), _ -> change(display.moved(1, 0))).bounds(left + 66, y, 20, 20).build());
+        y += 24;
         this.addRenderableWidget(Button.builder(Component.translatable("gui.lillianscrossstitch.piece.centre"), _ -> change(display.centred()))
                 .bounds(x, y, PANEL, 20).tooltip(Tooltip.create(Component.translatable("gui.lillianscrossstitch.piece.centre.tooltip"))).build()).active = display.dx() != 0 || display.dy() != 0;
 
@@ -128,7 +128,7 @@ public class PieceScreen extends Screen {
         graphics.centeredText(this.font, Component.translatable("gui.lillianscrossstitch.piece.move"), x + PANEL / 2, 106, 0xFFD0D0D0);
         float blocksPerPixel = display.scaleFactor() / StitchRaster.PIXELS_PER_BLOCK;
         String size = String.format("%.2f x %.2f", previewWidth * blocksPerPixel, previewHeight * blocksPerPixel);
-        graphics.centeredText(this.font, Component.translatable("gui.lillianscrossstitch.piece.blocks", size), x + PANEL / 2, 212, 0xFFD0D0D0);
+        graphics.centeredText(this.font, Component.translatable("gui.lillianscrossstitch.piece.blocks", size), x + PANEL / 2, 168, 0xFFD0D0D0);
     }
 
     @Override
