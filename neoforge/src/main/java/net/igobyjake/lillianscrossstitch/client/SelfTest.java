@@ -184,6 +184,12 @@ public final class SelfTest {
         return (String) field.get(h);
     }
 
+    private static int fileButtons(Screen s, String name) {
+        int count = 0;
+        if (s != null) for (var child : s.children()) if (child instanceof AbstractWidget w && w.getMessage().getString().equals(name)) count++;
+        return count;
+    }
+
     private static int ctrlBit() {
         int code = InputConstants.getKey("key.keyboard.z").getValue();
         for (int bit = 1; bit != 0; bit <<= 1) if (new KeyEvent(code, 0, bit).hasControlDown()) return bit;
@@ -395,6 +401,26 @@ public final class SelfTest {
                 while (h.texel > 2) pressNth(s, "-", 0);
                 press(s, "Round");
                 log("back to: texel " + h.texel + " cells shown " + h.view + " round " + h.round);
+                press(s, "Load");
+                wait = 10;
+                stage = 98;
+            }
+            case 98 -> {
+                log("file list open: " + (s == null ? "none" : s.getClass().getSimpleName()) + ", files listed " + fileButtons(s, "Live Test.oxs"));
+                java.nio.file.Files.writeString(ModFolders.patterns().resolve("Live Test.oxs"), "<chart></chart>");
+                wait = 10;
+                stage = 99;
+            }
+            case 99 -> {
+                log("after adding a file with the list open: 'Live Test.oxs' shown " + fileButtons(s, "Live Test.oxs"));
+                shot("7j_file_list_updated");
+                java.nio.file.Files.delete(ModFolders.patterns().resolve("Live Test.oxs"));
+                wait = 10;
+                stage = 100;
+            }
+            case 100 -> {
+                log("after deleting it: 'Live Test.oxs' shown " + fileButtons(s, "Live Test.oxs"));
+                s.onClose();
                 mc.gui.setScreen(new HoopScreen(InteractionHand.MAIN_HAND, true, StitchPattern.fromDraft(demo(false))));
                 wait = 10;
                 stage = 10;
