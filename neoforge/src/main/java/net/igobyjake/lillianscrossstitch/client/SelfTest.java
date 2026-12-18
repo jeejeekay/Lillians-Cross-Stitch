@@ -225,7 +225,7 @@ public final class SelfTest {
                 stage = 2;
             }
             case 2 -> {
-                log("layout: guiScale " + h.guiScale + " texel " + h.texel + " cellPx " + h.cellPx + " clothPx " + h.clothPx + " view " + h.viewX + "," + h.viewY);
+                log("layout: guiScale " + h.guiScale + " texel " + h.texel + " cellPx " + h.cellPx + " clothPx " + h.clothPx + " cells shown " + h.view + " at " + h.viewX + "," + h.viewY);
                 // variegated thread by number
                 press(s, "Color code");
                 type(s, "4010");
@@ -348,6 +348,53 @@ public final class SelfTest {
                 shot("7d_refused");
                 s.keyPressed(new KeyEvent(InputConstants.getKey("key.keyboard.z").getValue(), 0, ctrlBit()));
                 log("after one Ctrl+Z bounds " + java.util.Arrays.toString(draftOf(h).bounds()));
+                pressNth(s, "-", 0);
+                log("zoomed out: texel " + h.texel + " cells shown " + h.view + " at " + h.viewX + "," + h.viewY + " clothPx " + h.clothPx);
+                wait = 10;
+                stage = 93;
+            }
+            case 93 -> {
+                shot("7e_zoomed_out");
+                StringBuilder ups = new StringBuilder();
+                for (int i = 0; i < 30; i++) {
+                    key(s, "key.keyboard.up");
+                    ups.append(h.viewY).append(' ');
+                }
+                log("going up: " + ups);
+                wait = 12;
+                stage = 94;
+            }
+            case 94 -> {
+                shot("7f_numbers_strip");
+                pressNth(s, "+", 0);
+                pressNth(mc.gui.screen(), "+", 0);
+                log("zoomed in twice: texel " + h.texel + " cells shown " + h.view + " at " + h.viewX + "," + h.viewY);
+                wait = 12;
+                stage = 95;
+            }
+            case 95 -> {
+                shot("7g_zoomed_in_numbers");
+                for (int i = 0; i < 4; i++) pressNth(s, "+", 0);
+                log("zoomed all the way in: texel " + h.texel + " cells shown " + h.view);
+                press(s, "Square");
+                log("after the shape button: round " + h.round);
+                wait = 12;
+                stage = 96;
+            }
+            case 96 -> {
+                shot("7h_round_zoomed_in");
+                for (int i = 0; i < 10; i++) pressNth(s, "-", 0);
+                log("zoomed all the way out: texel " + h.texel + " cells shown " + h.view + " at " + h.viewX + "," + h.viewY);
+                wait = 12;
+                stage = 97;
+            }
+            case 97 -> {
+                shot("7i_round_zoomed_out");
+                // back to the normal zoom for the rest
+                while (h.texel < 2) pressNth(s, "+", 0);
+                while (h.texel > 2) pressNth(s, "-", 0);
+                press(s, "Round");
+                log("back to: texel " + h.texel + " cells shown " + h.view + " round " + h.round);
                 mc.gui.setScreen(new HoopScreen(InteractionHand.MAIN_HAND, true, StitchPattern.fromDraft(demo(false))));
                 wait = 10;
                 stage = 10;
@@ -468,6 +515,13 @@ public final class SelfTest {
             case 32 -> {
                 shot("12d_stand_close_front");
                 IntegratedServer server = mc.getSingleplayerServer();
+                server.execute(() -> server.getPlayerList().getPlayers().get(0).teleportTo(server.overworld(), BX - 2.6, BY + 0.0, BZ + 4.35, Set.of(), 70F, 2F, false));
+                wait = 40;
+                stage = 33;
+            }
+            case 33 -> {
+                shot("12e_round_edge_close");
+                IntegratedServer server = mc.getSingleplayerServer();
                 server.execute(() -> server.getPlayerList().getPlayers().get(0).teleportTo(server.overworld(), BX - 1.5, BY + 0.3, BZ + 3.3, Set.of(), 168F, 18F, false));
                 wait = 40;
                 stage = 17;
@@ -481,7 +535,9 @@ public final class SelfTest {
             case 18 -> {
                 log("after use screen " + (s == null ? "none" : s.getClass().getSimpleName()));
                 if (h != null) {
+                    log("survival hoop starts round " + h.round);
                     mouse(s, gx(h, 20), gy(h, 20), gx(h, 40), gy(h, 20), L);
+                    press(s, "Square");
                     press(s, "Take Off Hoop");
                 }
                 wait = 20;
@@ -493,7 +549,7 @@ public final class SelfTest {
                     ServerPlayer sp = server.getPlayerList().getPlayers().get(0);
                     for (int i = 0; i < sp.getInventory().getContainerSize(); i++) {
                         ItemStack st = sp.getInventory().getItem(i);
-                        if (!st.isEmpty()) log("inventory " + i + ": " + st + " pattern=" + st.get(ModComponents.PATTERN.get()));
+                        if (!st.isEmpty()) log("inventory " + i + ": " + st + " pattern=" + st.get(ModComponents.PATTERN.get()) + " round=" + st.get(ModComponents.ROUND.get()));
                         if (st.is(ModItems.CROSS_STITCH.get())) {
                             sp.getInventory().setItem(i, ItemStack.EMPTY);
                             sp.setItemInHand(InteractionHand.MAIN_HAND, st);
@@ -511,7 +567,12 @@ public final class SelfTest {
             case 21 -> {
                 log("after using the piece: " + (s == null ? "none" : s.getClass().getSimpleName()));
                 if (s instanceof PieceScreen) {
+                    var field = PieceScreen.class.getDeclaredField("round");
+                    field.setAccessible(true);
+                    log("framing screen opens with round " + field.get(s));
                     pressNth(s, "-", 0);
+                    press(mc.gui.screen(), "Frame: Round");
+                    log("after the frame button round " + field.get(mc.gui.screen()));
                     press(mc.gui.screen(), "Done");
                 } else {
                     ClientPacketDistributor.sendToServer(new SetDisplayPayload(true, new DisplaySettings(1, 1, 0, 0)));
@@ -525,7 +586,7 @@ public final class SelfTest {
                     ServerLevel level = server.overworld();
                     ServerPlayer sp = server.getPlayerList().getPlayers().get(0);
                     ItemStack held = sp.getItemInHand(InteractionHand.MAIN_HAND);
-                    log("held " + held + " display=" + held.get(ModComponents.DISPLAY.get()));
+                    log("held " + held + " display=" + held.get(ModComponents.DISPLAY.get()) + " round=" + held.get(ModComponents.ROUND.get()));
                     AABB area = new AABB(BX - 8, BY - 30, BZ - 8, BX + 8, BY + 8, BZ + 8);
                     level.destroyBlock(new BlockPos(BX - 2, BY + 1, BZ + 4), true);
                     log("after breaking one: " + level.getEntitiesOfClass(ItemEntity.class, area).size() + " item(s)");
@@ -549,11 +610,12 @@ public final class SelfTest {
     }
 
     private static void place(ServerLevel level, BlockPos pos, boolean round, boolean standing, int rotation, PatternDraft draft, DisplaySettings display) {
-        BlockState state = (round ? ModBlocks.ROUND_FRAMED_CROSS_STITCH : ModBlocks.SQUARE_FRAMED_CROSS_STITCH).get().defaultBlockState()
+        BlockState state = ModBlocks.FRAMED_CROSS_STITCH.get().defaultBlockState()
                 .setValue(FramedCrossStitchBlock.STANDING, standing).setValue(FramedCrossStitchBlock.ROTATION, rotation);
         level.setBlockAndUpdate(pos, state);
         if (level.getBlockEntity(pos) instanceof CrossStitchBlockEntity be) {
-            ItemStack stack = new ItemStack(round ? ModItems.ROUND_FRAMED_CROSS_STITCH.get() : ModItems.SQUARE_FRAMED_CROSS_STITCH.get());
+            ItemStack stack = new ItemStack(ModItems.FRAMED_CROSS_STITCH.get());
+            ModComponents.setRound(stack, round);
             stack.set(ModComponents.PATTERN.get(), StitchPattern.fromDraft(draft));
             if (!display.equals(DisplaySettings.DEFAULT)) stack.set(ModComponents.DISPLAY.get(), display);
             be.applyComponentsFromItemStack(stack);
