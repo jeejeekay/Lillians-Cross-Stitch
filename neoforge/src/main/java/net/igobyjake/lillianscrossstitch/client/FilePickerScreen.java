@@ -4,6 +4,9 @@ import com.mojang.blaze3d.Blaze3D;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardWatchEventKinds;
+import java.nio.file.WatchKey;
+import java.nio.file.WatchService;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -14,8 +17,13 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import org.jspecify.annotations.Nullable;
 
-/** A plain list of the files in one of the mod's folders. Clicking one hands it back to the hoop screen. */
+/**
+ * A plain list of the files in one of the mod's folders. Clicking one hands it back to the hoop screen.
+ * Like Minecraft's resource pack screen, it watches the folder while it is open, so files added,
+ * removed or renamed there (from Open Folder, say) show up straight away.
+ */
 public class FilePickerScreen extends Screen {
     private static final int ROW_HEIGHT = 22;
 
@@ -25,6 +33,10 @@ public class FilePickerScreen extends Screen {
     private final Consumer<Path> onPick;
     private List<Path> files = List.of();
     private int page;
+    /** Tells us when the folder changes; null if the system can't watch it (then the folder is checked once a second). */
+    private @Nullable WatchService watcher;
+    private boolean watching;
+    private int ticksSinceCheck;
 
     public FilePickerScreen(Screen parent, Component title, Path folder, List<String> extensions, Consumer<Path> onPick) {
         super(title);
@@ -40,6 +52,7 @@ public class FilePickerScreen extends Screen {
 
     @Override
     protected void init() {
+        startWatching();
         files = listFiles();
         int rows = rowsPerPage();
         int pages = Math.max(1, (files.size() + rows - 1) / rows);
@@ -72,6 +85,49 @@ public class FilePickerScreen extends Screen {
                 .bounds(left + 2 * (buttonWidth + 4), y, buttonWidth, 20).build());
         this.addRenderableWidget(Button.builder(CommonComponents.GUI_CANCEL, _ -> this.onClose())
                 .bounds(left + 3 * (buttonWidth + 4), y, buttonWidth, 20).build());
+    }
+
+    private void startWatching() {
+        if (watching) return;
+        watching = true;
+        try {
+            WatchService service = folder.getFileSystem().newWatchService();
+            folder.register(service, StandardWatchEventKinds.ENTRY_CREATE, StandardWatchEventKinds.ENTRY_DELETE, StandardWatchEventKinds.ENTRY_MODIFY);
+            watcher = service;
+        } catch (IOException | UnsupportedOperationException e) {
+            watcher = null;   // fall back to looking at the folder every second
+        }
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        boolean changed = false;
+        if (watcher != null) {
+            WatchKey key;
+            while ((key = watcher.poll()) != null) {
+                if (!key.pollEvents().isEmpty()) changed = true;
+                key.reset();
+            }
+        } else if (++ticksSinceCheck >= 20) {
+            ticksSinceCheck = 0;
+            changed = true;
+        }
+        // only rebuild when the list of files really is different (a file still being copied sends many events)
+        if (changed && !listFiles().equals(files)) this.rebuildWidgets();
+    }
+
+    @Override
+    public void removed() {
+        super.removed();
+        if (watcher != null) {
+            try {
+                watcher.close();
+            } catch (IOException ignored) {
+                // nothing to do
+            }
+            watcher = null;
+        }
     }
 
     private List<Path> listFiles() {
