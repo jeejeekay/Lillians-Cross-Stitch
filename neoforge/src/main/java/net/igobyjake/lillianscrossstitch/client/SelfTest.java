@@ -361,7 +361,7 @@ public final class SelfTest {
                     ups.append(h.viewY).append(' ');
                 }
                 log("going up: " + ups);
-                wait = 12;
+                wait = 80;   // let the status line fade so the strip is clear
                 stage = 94;
             }
             case 94 -> {
