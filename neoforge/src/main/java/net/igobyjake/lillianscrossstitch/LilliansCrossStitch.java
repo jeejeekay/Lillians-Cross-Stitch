@@ -22,7 +22,7 @@ public class LilliansCrossStitch {
     }
 
     private static void registerPayloads(RegisterPayloadHandlersEvent event) {
-        event.registrar("2")
+        event.registrar("3")
                 .playToServer(SaveHoopPayload.TYPE, SaveHoopPayload.STREAM_CODEC, SaveHoopPayload::handle)
                 .playToServer(SetDisplayPayload.TYPE, SetDisplayPayload.STREAM_CODEC, SetDisplayPayload::handle);
     }

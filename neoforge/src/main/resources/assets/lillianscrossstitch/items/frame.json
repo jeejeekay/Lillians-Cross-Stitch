@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "lillianscrossstitch:item/round_frame"
+    "model": "lillianscrossstitch:item/frame"
   }
 }

@@ -14,15 +14,16 @@
               "minecraft:custom_name",
               "minecraft:item_name",
               "lillianscrossstitch:pattern",
-              "lillianscrossstitch:display"
+              "lillianscrossstitch:display",
+              "lillianscrossstitch:round"
             ],
             "source": "block_entity"
           },
-          "name": "lillianscrossstitch:round_framed_cross_stitch"
+          "name": "lillianscrossstitch:framed_cross_stitch"
         }
       ],
       "rolls": 1
     }
   ],
-  "random_sequence": "lillianscrossstitch:blocks/round_framed_cross_stitch"
+  "random_sequence": "lillianscrossstitch:blocks/framed_cross_stitch"
 }

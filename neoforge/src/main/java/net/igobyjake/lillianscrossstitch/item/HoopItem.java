@@ -1,6 +1,5 @@
 package net.igobyjake.lillianscrossstitch.item;
 
-import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import net.igobyjake.lillianscrossstitch.ModComponents;
 import net.igobyjake.lillianscrossstitch.pattern.StitchPattern;
@@ -22,19 +21,11 @@ import net.minecraft.world.level.Level;
  * until it is taken off as a finished cross stitch.
  */
 public class HoopItem extends Item {
-    /** Set by the client half of the mod: opens the stitching screen. (hand, round hoop?) */
-    public static BiConsumer<InteractionHand, Boolean> openScreen = (hand, round) -> {};
+    /** Set by the client half of the mod: opens the stitching screen for the hoop in that hand. */
+    public static Consumer<InteractionHand> openScreen = hand -> {};
 
-    private final boolean round;
-
-    public HoopItem(Item.Properties properties, boolean round) {
+    public HoopItem(Item.Properties properties) {
         super(properties);
-        this.round = round;
-    }
-
-    /** True for the classic round hoop, false for the square one. */
-    public boolean isRound() {
-        return round;
     }
 
     @Override
@@ -52,7 +43,7 @@ public class HoopItem extends Item {
                 stack.set(ModComponents.PATTERN.get(), StitchPattern.EMPTY);
             }
         }
-        if (level.isClientSide()) openScreen.accept(hand, round);
+        if (level.isClientSide()) openScreen.accept(hand);
         return InteractionResult.SUCCESS;
     }
 

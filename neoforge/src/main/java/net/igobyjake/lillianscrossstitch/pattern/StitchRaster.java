@@ -14,15 +14,17 @@ import java.util.List;
 public final class StitchRaster {
     public static final int CELL = 4;
     public static final int SIZE = PatternDraft.SIZE;
-    public static final int VIEW = PatternDraft.VIEW;
-    /** The part of the cloth a hoop shows is this many pixels wide and tall. */
-    public static final int VIEW_PIXELS = VIEW * CELL;
     /** The whole cloth is this many pixels wide and tall. */
     public static final int PIXELS = SIZE * CELL;
+    /** At the normal stitch size this many stitches make one block (the cloth itself is bigger). */
+    public static final int STITCHES_PER_BLOCK = 128;
+    public static final int PIXELS_PER_BLOCK = STITCHES_PER_BLOCK * CELL;
 
     public static final int CLOTH = 0xFFF2EDE0;
     public static final int CLOTH_WEAVE = 0xFFE9E3D3;
     public static final int CLOTH_HOLE = 0xFFD2CAB6;
+    /** Past the edge of the cloth (the strip a hoop shows above it, with the grid numbers). */
+    public static final int OFF_CLOTH = 0xFFDCD3BE;
 
     /** How much lighter / darker the two legs are, per colour channel (0-255). */
     public static final int LEG_SHADE = 22;
@@ -89,10 +91,13 @@ public final class StitchRaster {
         return (h & 0x7FFFFFFF) % TWINKLE_FRAMES;
     }
 
-    /** True for cells a round hoop shows: the circle that just fits inside the hoop's view. x and y count from the view's corner. */
-    public static boolean insideRound(int x, int y) {
-        double dx = x + 0.5 - VIEW / 2.0, dy = y + 0.5 - VIEW / 2.0;
-        return dx * dx + dy * dy <= (VIEW / 2.0) * (VIEW / 2.0);
+    /**
+     * True for cells a round hoop shows: the circle that just fits inside a view {@code view} cells
+     * across. x and y count from the view's corner.
+     */
+    public static boolean insideRound(int x, int y, int view) {
+        double dx = x + 0.5 - view / 2.0, dy = y + 0.5 - view / 2.0;
+        return dx * dx + dy * dy <= (view / 2.0) * (view / 2.0);
     }
 
     private static int clothPixel(int sx, int sy) {
@@ -123,7 +128,7 @@ public final class StitchRaster {
      * Draws a square part of the cloth, {@code cells} cells wide and tall starting at cell
      * ({@code fromX}, {@code fromY}), into {@code out} ({@code cells * CELL} pixels each way, ARGB).
      *
-     * @param round      a round hoop: cells outside the circle are left see-through (only for a {@link #VIEW} sized part)
+     * @param round      a round hoop: cells outside the circle that fits the part drawn are left see-through
      * @param stitchedAt per cell of the whole cloth, the time its stitch was made (same clock as {@code now}),
      *                   or null to draw everything finished
      * @param twinkle    which metallic stitches shine: a frame from {@link #twinkleFrame}, or {@link #NO_TWINKLE}
@@ -142,13 +147,19 @@ public final class StitchRaster {
             for (int vx = 0; vx < cells; vx++) {
                 int cx = fromX + vx, cy = fromY + vy;
                 int base = (vy * CELL) * width + vx * CELL;
-                if (round && !insideRound(vx, vy)) {
+                if (round && !insideRound(vx, vy, cells)) {
                     for (int sy = 0; sy < CELL; sy++) {
                         for (int sx = 0; sx < CELL; sx++) out[base + sy * width + sx] = 0;
                     }
                     continue;
                 }
-                int index = PatternDraft.inside(cx, cy) ? (draft.cells[cy * SIZE + cx] & 0xFF) - 1 : -1;
+                if (!PatternDraft.inside(cx, cy)) {
+                    for (int sy = 0; sy < CELL; sy++) {
+                        for (int sx = 0; sx < CELL; sx++) out[base + sy * width + sx] = OFF_CLOTH;
+                    }
+                    continue;
+                }
+                int index = (draft.cells[cy * SIZE + cx] & 0xFF) - 1;
                 if (index < 0 || index >= colors.length) {
                     for (int sy = 0; sy < CELL; sy++) {
                         for (int sx = 0; sx < CELL; sx++) out[base + sy * width + sx] = clothPixel(sx, sy);

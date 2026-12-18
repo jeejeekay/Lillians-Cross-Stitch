@@ -46,17 +46,9 @@ public class FramedCrossStitchBlock extends BaseEntityBlock {
             Block.box(0, 0, 0, 0.5, 16, 16)     // faces east
     };
 
-    private final boolean round;
-
-    public FramedCrossStitchBlock(BlockBehaviour.Properties properties, boolean round) {
+    public FramedCrossStitchBlock(BlockBehaviour.Properties properties) {
         super(properties);
-        this.round = round;
         this.registerDefaultState(this.stateDefinition.any().setValue(STANDING, false).setValue(ROTATION, 8));
-    }
-
-    /** True for the round frame, false for the square one. */
-    public boolean isRound() {
-        return round;
     }
 
     public static int rotationOf(Direction facing) {

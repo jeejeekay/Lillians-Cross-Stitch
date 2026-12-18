@@ -23,7 +23,7 @@ public final class PatternTextures {
     /** Textures are dropped, least recently seen first, once they add up to more than this many bytes. */
     private static final long MAX_BYTES = 96L * 1024 * 1024;
     /** One block is this many texture pixels wide at the normal stitch size. */
-    private static final float PIXELS_PER_BLOCK = StitchRaster.PIXELS;
+    private static final float PIXELS_PER_BLOCK = StitchRaster.PIXELS_PER_BLOCK;
 
     /**
      * @param frames        the texture, or one per twinkle frame
